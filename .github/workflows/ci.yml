@@ -74,3 +74,50 @@ jobs:
         run: |
           python -m pip install dist/*.whl
           lore --version
+
+  platform-smoke:
+    name: platform-smoke (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+    matrix:
+      include:
+        - { os: ubuntu-latest, label: linux-x11 }
+        - { os: ubuntu-latest, label: linux-wayland }
+        - { os: macos-latest, label: macos }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install with collect extra
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev,collect]"
+      - name: Install X11 and Wayland tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xdotool xprop feh gsettings-desktop-schemas dconf-cli weston
+      - name: Smoke (Linux X11 under Xvfb)
+        if: matrix.label == 'linux-x11'
+        run: xvfb-run -a -s "-screen 0 1280x720x24" env XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=x11 python tools/platform_smoke.py --label linux-x11 --json smoke-linux-x11.json
+      - name: Smoke (Linux Wayland under headless Weston)
+        if: matrix.label == 'linux-wayland'
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"
+          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+          weston --backend=headless --socket=wayland-ci --width=1280 --height=720 --idle-time=0 > weston.log 2>&1 &
+          for i in $(seq 1 30); do [ -S "$XDG_RUNTIME_DIR/wayland-ci" ] && break; sleep 0.5; done
+          WAYLAND_DISPLAY=wayland-ci XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" python tools/platform_smoke.py --label linux-wayland --json smoke-linux-wayland.json
+      - name: Smoke (macOS)
+        if: matrix.label == 'macos'
+        run: python tools/platform_smoke.py --label macos --json smoke-macos.json
+      - name: Upload smoke report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.label }}
+          path: smoke-${{ matrix.label }}.json
+          if-no-files-found: warn

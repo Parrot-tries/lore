@@ -18,9 +18,32 @@ not implemented.
 | Custom command stress source | untested | untested | verified (runs a Python one-liner) | untested |
 | Wallpaper setter | untested (gsettings, plasma, xfconf, sway, feh) | untested (same chain) | verified (`SystemParametersInfoW` reported ok by `lore doctor`) | untested (`osascript`) |
 | Display size detection | untested | untested | verified (reported 1536x864) | untested |
-| Autostart (`desktop/autostart.py`) | untested (systemd unit, no CLI command yet) | untested | untested (Run key, no CLI command yet) | untested (launchd plist) |
+| Autostart (`lore autostart enable|disable|status`) | untested (systemd unit written; no real run yet) | untested | untested (Run key) | untested (launchd plist) |
 | Multi-monitor rendering | unsupported (one grid set, first display only) | unsupported | unsupported | unsupported |
 | Light/dark auto switch by time | unsupported (choose `render.mode`) | unsupported | unsupported | unsupported |
+
+## Platform smoke test
+
+`tools/platform_smoke.py` runs the CLI, all nine exporters, a 320x180 render,
+the wallpaper setter, every collector and the stress sources on the current
+machine.  It prints one line per check with status ``ok``, ``missing``,
+``skipped`` or ``error`` and exits 0 when no check raised an unexpected
+error.  Run it locally with:
+
+```sh
+python tools/platform_smoke.py
+```
+
+The CI workflow (`.github/workflows/ci.yml`, job `platform-smoke`) runs the
+same script on three real environments:
+
+- Ubuntu with X11 under Xvfb (`XDG_SESSION_TYPE=x11`),
+- Ubuntu with Wayland under headless Weston (`XDG_SESSION_TYPE=wayland`),
+- macOS runners.
+
+Results from those runs are not copied back into this table yet; cells remain
+`untested` until a real run is recorded.  The job uploads the JSON report as
+an artifact named `smoke-<label>`.
 
 ## Notes per platform
 

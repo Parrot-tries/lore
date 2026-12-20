@@ -26,6 +26,9 @@ demo:
 assets:
 	$(PY) tools/make_assets.py
 
+smoke:
+	$(PY) tools/platform_smoke.py
+
 clean:
 	rm -rf build dist *.egg-info .pytest_cache .mypy_cache .ruff_cache .coverage htmlcov
 	find src tests -name "__pycache__" -type d -prune -exec rm -rf {} +

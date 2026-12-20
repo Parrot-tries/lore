@@ -55,8 +55,10 @@ A running log. One short entry each: what was ambiguous, what was chosen, why.
     script runs, so pixels for a given demo day are stable but PNG `lore:as_of` metadata
     changes with the date.
 19. **`lore render --fast`.** Halves the width and height, renders, and upsamples bicubically.
-20. **Autostart and multi-monitor.** `desktop/autostart.py` is written but has no CLI entry
-    point and was not run. Multi-monitor is schema-only (monitor 0). Both are in ROADMAP.
+20. **Autostart and multi-monitor.** `lore autostart enable|disable|status` now wraps
+    `desktop/autostart.py` (systemd user unit, launchd plist, Windows Run key).
+    Files land under `LORE_HOME` so tests can use a temporary home. Multi-monitor is
+    schema-only (monitor 0). Both are still in ROADMAP for a real smoke run.
 21. **Performance.** The first build measured 5.9-6.4 s for the 1920x1080 `render_wallpaper`
     plus 2.6 s PNG save on this machine, above the 4.0 s budget. A profiling pass brought
     `render_wallpaper` to 3.4-3.7 s (median 3.47 s over 5 warmed runs); `save_png` is about

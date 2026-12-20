@@ -668,6 +668,23 @@ def cmd_purge(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_autostart(args: argparse.Namespace) -> int:
+    from lore.desktop import autostart
+
+    action = getattr(args, "autostart_action", None)
+    if action == "enable":
+        _out(autostart.enable())
+        return 0
+    if action == "disable":
+        _out(autostart.disable())
+        return 0
+    if action == "status":
+        enabled, detail = autostart.status()
+        _out(f"autostart: {'enabled' if enabled else 'disabled'} ({detail})")
+        return 0
+    raise UserError(f"unknown autostart action {action!r}")
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     from lore.collect.mouse import MouseCollector
     from lore.collect.window import window_available
@@ -789,6 +806,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_purge.add_argument("--yes", action="store_true")
 
     sub.add_parser("doctor", help="report availability of each capability")
+
+    p_autostart = sub.add_parser(
+        "autostart", help="enable, disable or inspect desktop autostart for the daemon"
+    )
+    autostart_sub = p_autostart.add_subparsers(dest="autostart_action", required=True)
+    autostart_sub.add_parser("enable", help="install and enable autostart")
+    autostart_sub.add_parser("disable", help="remove autostart")
+    autostart_sub.add_parser("status", help="show whether autostart is installed")
     return parser
 
 
@@ -808,6 +833,7 @@ HANDLERS = {
     "privacy": cmd_privacy,
     "purge": cmd_purge,
     "doctor": cmd_doctor,
+    "autostart": cmd_autostart,
 }
 
 

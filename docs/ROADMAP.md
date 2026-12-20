@@ -5,14 +5,15 @@ partial for the release candidate; the rest are ideas.
 
 ## P2 items from the original plan
 
-- **Autostart CLI.** `desktop/autostart.py` contains the systemd unit, launchd plist and
-  Windows Run key writers, but no `lore autostart enable|disable|status` command exists yet,
-  and the module was never executed.
+- **Autostart CLI.** `lore autostart enable|disable|status` is implemented and unit-tested
+  with a temporary `LORE_HOME` (Linux/macOS). The writers still need a real run on each
+  platform, and the Windows Run key path is untested in CI.
 - **Multi-monitor rendering.** `Repository` methods accept a `monitor` index and the schema
   stores it, but the collector, wear model and renderer use monitor 0 only.
 - **Light/dark mode by time of day.** `render.mode` is fixed in config.
-- **Real-platform verification.** Run the collectors, wallpaper setters and exporters on
-  Linux X11, Linux Wayland and macOS, then update `docs/PLATFORMS.md`.
+- **Real-platform verification.** `tools/platform_smoke.py` plus the `platform-smoke` CI job
+  run the collectors, wallpaper setters and exporters on Linux X11, Linux Wayland and macOS.
+  Cells in `docs/PLATFORMS.md` stay `untested` until a run is recorded.
 
 ## Bigger ideas
 

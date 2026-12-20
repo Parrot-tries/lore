@@ -46,14 +46,22 @@ RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = "Lore"
 
 
+def _base_path() -> Path:
+    """Return the home directory that autostart should use."""
+    from lore import paths
+
+    override = paths.home_override()
+    return override if override is not None else Path.home()
+
+
 def linux_unit_path() -> Path:
     """Return the systemd user unit path."""
-    return Path.home() / ".config" / "systemd" / "user" / "lore.service"
+    return _base_path() / ".config" / "systemd" / "user" / "lore.service"
 
 
 def mac_plist_path() -> Path:
     """Return the launchd agent plist path."""
-    return Path.home() / "Library" / "LaunchAgents" / "io.lore.agent.plist"
+    return _base_path() / "Library" / "LaunchAgents" / "io.lore.agent.plist"
 
 
 def service_spec() -> str:
