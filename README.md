@@ -1,0 +1,146 @@
+# lore
+
+**Your desktop has lore.** It ages with how you actually use it.
+
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![no network](https://img.shields.io/badge/network-none-brightgreen.svg)](docs/PRIVACY.md)
+[![privacy gates](../../actions/workflows/ci.yml/badge.svg?job=privacy-gates)](../../actions/workflows/ci.yml)
+
+![Lore timelapse: 120 days of use on a coder desktop](docs/assets/hero.gif)
+
+*`lore timelapse` from `lore demo --seed 7 --persona coder`: 120 simulated days, one frame per sampled day.*
+
+**Try it in 30 seconds:** `pipx install lore-desktop && lore demo --days 120 --out ./demo-data`
+
+<details>
+<summary><strong>What this repo demonstrates (for reviewers and hiring managers)</strong></summary>
+
+- **Privacy by construction:** CI fails the build if any network or key-hook code is added. See [tests/test_no_network.py](tests/test_no_network.py), [tests/test_no_keyboard.py](tests/test_no_keyboard.py), and the `privacy-gates` job in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+- **Deterministic rendering:** the same data, seed and date produce byte-identical PNG files. See [tests/test_render_determinism.py](tests/test_render_determinism.py).
+- **Clean architecture:** `model/` and `render/` are pure functions of their inputs, all SQL lives in [src/lore/store/repo.py](src/lore/store/repo.py), and OS calls live in `collect/` and `desktop/`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Real algorithms, no ML black boxes:** gradient noise and fBm, OKLab/OKLCH colour with WCAG contrast, Bresenham stamping on a 256x144 grid, exponential half-life decay, and a hysteresis state machine for cracks.
+- **Testing discipline:** 250 tests, 87% line coverage, and a 3-OS x 3-Python CI matrix. Measured locally: see [Measured numbers](#faq).
+- **Graceful degradation:** on Wayland or a headless machine, missing collectors report `missing` in `lore doctor` and the daemon keeps rendering. See [docs/PLATFORMS.md](docs/PLATFORMS.md).
+- **Product thinking:** a legibility guard keeps every effect inside a contrast budget, and safe zones fade effects behind desktop icons.
+- **Ships like a product:** an installable wheel, a release workflow, a changelog, issue forms and a security policy.
+
+</details>
+
+## What is this?
+
+Lore is a background wallpaper generator that treats your screen like a well-used object. Pointer traffic polishes paths into the surface, the places where the pointer rests leave faint ring stains, and untouched corners gather dust. A neglect index turns system hygiene signals into moss that creeps in from the edges and recedes after you tidy up. Cracks open during stressful periods (a full disk, a dirty repo, a command you wrote) and heal as gold seams once the problem is gone.
+
+It collects coarse counts only: a 256x144 pointer grid, seconds per app *category* (never window titles), and machine hygiene numbers. It has no network code at all, and CI enforces that.
+
+![Day 0, day 30 and day 120](docs/assets/day30.png)
+
+| Day 0 of the demo | Day 30 | Day 120 |
+|---|---|---|
+| ![day 0](docs/assets/day0.png) | ![day 30](docs/assets/day30.png) | ![day 120](docs/assets/day120.png) |
+
+## The five mechanics
+
+1. **Desire paths** - Mouse routes that repeat become smoother and slightly worn, with a faint edge halo. The grain variance inside a worn band drops by about 70%. (`render/wear_layer.py`)
+2. **Coffee rings** - Pointer dwell hotspots leave up to seven faint ring stains whose radius grows with dwell time. (`render/rings.py`)
+3. **Dust and moss** - Dust settles in untouched regions. The neglect index feeds a calibrated moss coverage target, capped at `max_moss_coverage` (35% by default). (`render/dust.py`, `render/moss.py`, `model/neglect.py`)
+4. **Kintsugi** - Stress events open a jagged crack (dark core, light bevel, soft shadow). When the stress clears, gold fills the crack over `heal_days` and stays as a scar.
+
+   ![A healed crack at 2x](docs/assets/kintsugi.png)
+5. **Signature colour** - A palette is derived from app categories in OKLCH with guaranteed contrast, nudged at most 6 degrees per day, and exported to your terminal, editor, browser CSS and more.
+
+   ![Palette swatches](docs/assets/palette.png)
+
+## Quickstart
+
+```sh
+pipx install "lore-desktop[collect]"     # or: pip install -e ".[collect]"
+lore demo --days 120 --out ./demo-data   # simulated data in an isolated home
+LORE_HOME=./demo-data lore render --out aged.png
+lore init && lore run                    # real collection, opt-in after a privacy summary
+```
+
+The first three commands were run on this build (Windows, Python 3.12). `lore init` prompts for consent; `lore run` stays in the foreground until Ctrl+C.
+
+## Privacy
+
+- **Opt-in.** `lore init` prints what is collected and requires a `y` answer or `--yes`.
+- **No network code.** Ten networking modules are banned in `src/` by an AST test; no URL literal is allowed in code.
+- **No key hooks.** Key-event APIs and the words around them are banned in `src/` by a second test.
+- **Coarse data only.** Pointer data is counts on a 256x144 grid per day. App usage is seconds per category per day; process names are discarded in memory. Window titles, file names, URLs, clipboard and screenshots are never touched.
+- **Inspect and delete.** `lore privacy` prints the database path, size, row counts, date range, categories and an ASCII heatmap. `lore purge --yes` deletes the database.
+- Both gates run in CI in a separate `privacy-gates` job. Full details and the threat model: [docs/PRIVACY.md](docs/PRIVACY.md).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `lore init [--yes]` | Privacy summary, consent, config and database. Idempotent. |
+| `lore run [--once]` | Collection and render daemon. `--once` runs one cycle and exits. |
+| `lore render [--out PATH] [--size WxH] [--style S] [--mode M] [--as-of DATE] [--fast] [--seed N] [--demo-state]` | Render from the database without applying it. |
+| `lore apply` | Render and set the desktop wallpaper. |
+| `lore status [--json]` | Maturity, neglect, dust, cracks, signature hue and swatches. |
+| `lore export [--target T ...] [--out DIR]` | Export themes (`json`, `css`, `vscode`, `terminal`, `alacritty`, `kitty`, `gtk`, `windows-terminal`, `xresources`, or `all`). |
+| `lore timelapse [--days N] [--fps F] [--size WxH] [--out FILE]` | Render the aging process as a looping GIF. |
+| `lore demo [--days N] [--seed S] [--persona P] [--out DIR]` | Simulated home with `coder`, `designer` or `gamer` data. Never touches the real database. |
+| `lore wipe` / `lore tidy` | Record a cleaning ritual: dust resets, moss recedes over days. |
+| `lore pause` / `lore resume` | Stop or restart collection and rendering. |
+| `lore privacy` / `lore purge [--yes]` | Show everything stored, or delete it. |
+| `lore doctor` | Report per-feature availability with one-line fixes. |
+
+Global flags: `--version`, `-v/--verbose`, `--home PATH`. Exit codes: `0` ok, `2` user error, `1` internal failure.
+
+## Config highlights
+
+`lore init` writes `lore.toml` with comments for every key. Five that matter most:
+
+| Key | Default | Effect |
+|---|---|---|
+| `render.style` | `slate` | `slate`, `paper`, `concrete` or `oak`. |
+| `render.mode` | `dark` | `dark` or `light`, with contrast guaranteed in both. |
+| `effects.strength` | `0.8` | Global multiplier for all wear effects, `0`..`1`. |
+| `effects.safe_zones` | `[[0.02, 0.04, 0.22, 0.60]]` | Rectangles where effects fade to 25% to protect icons. |
+| `effects.legibility_budget` | `0.085` | Maximum local luminance standard deviation (64 px tiles). |
+
+Full template with all sections: [src/lore/config.py](src/lore/config.py) (`DEFAULT_TOML`).
+
+## Exports
+
+| Target | File | Notes |
+|---|---|---|
+| `json` | `lore-palette.json` | Every field, 16 ANSI colours, metadata. |
+| `css` | `lore.css` | `:root` custom properties. |
+| `vscode` | `lore.vscode-settings.json` | Merge into `settings.json`. |
+| `terminal` | `lore.ansi.txt` | Truecolor ANSI swatches plus hex list. |
+| `alacritty` | `lore.alacritty.toml` | TOML colour table. |
+| `kitty` | `lore.kitty.conf` | `color0..color15`, cursor, selection. |
+| `gtk` | `lore.gtk.css` | `@define-color` entries. |
+| `windows-terminal` | `lore.wt.json` | Scheme object named `Lore`. |
+| `xresources` | `lore.Xresources` | `*.foreground`, `*.background`, `*.color0..15`. |
+
+All nine files parse in tests; none was tried inside the real application, except that JSON and TOML are parsed with standard libraries. How to include each one: [docs/THEMES.md](docs/THEMES.md).
+
+## Platform support
+
+Built and tested on Windows (win32, CPython 3.12). Linux and macOS code paths exist but were **not run** on this build. The honest feature-by-platform matrix is in [docs/PLATFORMS.md](docs/PLATFORMS.md).
+
+## FAQ
+
+**Will it slow my computer?** Rendering happens every 60 minutes by default. An empty database renders a pristine 1920x1080 wallpaper in 1.1 s; a full demo state takes 5.9-6.4 s plus 2.6 s to save on the build machine. Collection is a coalesced mouse listener and a 5-second poll.
+
+**Does it record keystrokes?** No. There is no key-event API anywhere in `src/`, and a test fails the build if one is added.
+
+**Can I reset?** `lore wipe` clears dust, `lore tidy` starts moss receding, `lore purge --yes` deletes the database and the next render is pristine.
+
+**Why moss?** Neglect should be visible without being loud. Moss grows from the edges inward, never in the centre, and recedes over days after a tidy, like the real thing.
+
+**Measured numbers (this build):** 250 tests, 87% coverage, demo of 120 days in 4.6 s, hero GIF 90 frames / 1.6 MB, `docs/assets` 2.8 MB total, 1080p render 5.9-6.4 s (budget was 4.0 s; recorded as a deviation in [docs/DECISIONS.md](docs/DECISIONS.md)).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the privacy contract, and recipes for adding a surface, an effect or an exporter. By participating you agree to [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Security notes: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md). Design notes and trade-offs: [docs/DECISIONS.md](docs/DECISIONS.md).
+
+MIT, copyright (c) 2026 Lore contributors.
+
+Wabi-sabi, in one sentence: nothing lasts, nothing is finished, and nothing is perfect, so the wallpaper might as well show it.
