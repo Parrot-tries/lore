@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Lore runtime data
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+demo-data/
+.lore-build/
+.cloud-attachments/
+.freebuff/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

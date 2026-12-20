@@ -1,0 +1,73 @@
+[build-system]
+requires = ["hatchling>=1.18"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lore-desktop"
+dynamic = ["version"]
+description = "Your desktop has lore. It ages with how you actually use it."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Lore contributors" }]
+keywords = [
+  "wallpaper",
+  "desktop",
+  "theming",
+  "ricing",
+  "wabi-sabi",
+  "kintsugi",
+  "procedural",
+  "privacy",
+]
+classifiers = [
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Desktop Environment",
+  "Environment :: Console",
+]
+dependencies = [
+  "numpy>=1.24",
+  "Pillow>=10.0",
+  "tomli>=2.0; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+collect = ["pynput>=1.7", "psutil>=5.9"]
+dev = [
+  "pytest>=7",
+  "pytest-cov>=4",
+  "ruff>=0.5",
+  "mypy>=1.8",
+  "build>=1.0",
+]
+
+[project.scripts]
+lore = "lore.cli:main"
+
+[tool.hatch.version]
+path = "src/lore/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lore"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = true
