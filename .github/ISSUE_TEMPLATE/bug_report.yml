@@ -1,0 +1,78 @@
+name: Bug report
+description: Something rendered, collected or exported incorrectly.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Thanks for reporting. Do not paste personal data from your database."
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you run, what did you expect, and what did you get?
+      placeholder: "Ran lore render --as-of 2024-01-01. Expected gold cracks; got a black image."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If possible, use `lore demo --seed 7 --persona coder` instead of real data.
+      value: |
+        1. lore demo --days 120 --seed 7 --out ./demo-data
+        2. LORE_HOME=./demo-data lore render --size 800x450 --out out.png
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux (X11)
+        - Linux (Wayland)
+        - macOS
+        - Other (describe below)
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop environment and version
+      placeholder: "GNOME 46 on Ubuntu 24.04, Windows 11 23H2, ..."
+  - type: input
+    id: version
+    attributes:
+      label: Lore version (`lore --version`)
+      placeholder: "lore 0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version and install method
+      placeholder: "Python 3.12.10, pipx install lore-desktop[collect]"
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `lore doctor`
+      render: text
+      placeholder: |
+        mouse collector : missing - ...
+        window collector: ok
+        wallpaper method: ok (win32-SystemParametersInfoW)
+        display size    : ok (1920x1080)
+        psutil          : ok
+        git             : ok (...)
+        writable dirs   : ok (...)
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs with `-v`
+      render: text
+      description: Output of the same command with `lore -v ...`. Check that it contains nothing personal.
