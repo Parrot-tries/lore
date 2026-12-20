@@ -34,8 +34,6 @@ Lore is a background wallpaper generator that treats your screen like a well-use
 
 It collects coarse counts only: a 256x144 pointer grid, seconds per app *category* (never window titles), and machine hygiene numbers. It has no network code at all, and CI enforces that.
 
-![Day 0, day 30 and day 120](docs/assets/day30.png)
-
 | Day 0 of the demo | Day 30 | Day 120 |
 |---|---|---|
 | ![day 0](docs/assets/day0.png) | ![day 30](docs/assets/day30.png) | ![day 120](docs/assets/day120.png) |
