@@ -1,16 +1,16 @@
 # Lore — developer tasks. Every target works from the repository root.
-# On Windows the virtualenv lives in .venv/Scripts; POSIX uses .venv/bin.
-PY := $(firstword $(wildcard .venv/bin/python .venv/Scripts/python) python)
+# On Windows the virtualenv lives in .venv/Scripts (python.exe); POSIX uses .venv/bin/python.
+PY := $(firstword $(wildcard .venv/bin/python .venv/Scripts/python.exe) python)
 
 .PHONY: install lint types test check demo assets clean
 
 install:
 	-$(PY) -m pip install -e ".[dev,collect]"
-	-@if [ ! -f ".venv/bin/python" ] && [ ! -f ".venv/Scripts/python" ]; then $(PY) -m pip install -e ".[dev]"; fi
+	-@if [ ! -f ".venv/bin/python" ] && [ ! -f ".venv/Scripts/python.exe" ]; then $(PY) -m pip install -e ".[dev]"; fi
 
 lint:
-	$(PY) -m ruff check src tests
-	$(PY) -m ruff format --check src tests
+	$(PY) -m ruff check src tests tools
+	$(PY) -m ruff format --check src tests tools
 
 types:
 	$(PY) -m mypy src/lore
