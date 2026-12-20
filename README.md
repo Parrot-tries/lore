@@ -125,7 +125,7 @@ Built and tested on Windows (win32, CPython 3.12). Linux and macOS code paths ex
 
 ## FAQ
 
-**Will it slow my computer?** Rendering happens every 60 minutes by default. An empty database renders a pristine 1920x1080 wallpaper in 1.1 s; a full demo state takes 5.9-6.4 s plus 2.6 s to save on the build machine. Collection is a coalesced mouse listener and a 5-second poll.
+**Will it slow my computer?** Rendering happens every 60 minutes by default. An empty database renders a pristine 1920x1080 wallpaper in 1.0 s; a full demo state takes 3.4-3.7 s (median 3.5 s) plus 3.0 s to save on the build machine. Collection is a coalesced mouse listener and a 5-second poll.
 
 **Does it record keystrokes?** No. There is no key-event API anywhere in `src/`, and a test fails the build if one is added.
 
@@ -133,7 +133,7 @@ Built and tested on Windows (win32, CPython 3.12). Linux and macOS code paths ex
 
 **Why moss?** Neglect should be visible without being loud. Moss grows from the edges inward, never in the centre, and recedes over days after a tidy, like the real thing.
 
-**Measured numbers (this build):** 250 tests, 87% coverage, demo of 120 days in 4.6 s, hero GIF 90 frames / 1.6 MB, `docs/assets` 2.8 MB total, 1080p render 5.9-6.4 s (budget was 4.0 s; recorded as a deviation in [docs/DECISIONS.md](docs/DECISIONS.md)).
+**Measured numbers (this build):** 250 tests, 87% coverage, demo of 120 days in 4.6 s, hero GIF 90 frames / 1.6 MB, `docs/assets` 2.8 MB total, 1080p `render_wallpaper` 3.4-3.7 s, median 3.47 s over 5 runs (within the 4.0 s budget; method and limits in [docs/RENDERING.md](docs/RENDERING.md)).
 
 ## Contributing
 

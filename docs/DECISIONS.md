@@ -57,10 +57,23 @@ A running log. One short entry each: what was ambiguous, what was chosen, why.
 19. **`lore render --fast`.** Halves the width and height, renders, and upsamples bicubically.
 20. **Autostart and multi-monitor.** `desktop/autostart.py` is written but has no CLI entry
     point and was not run. Multi-monitor is schema-only (monitor 0). Both are in ROADMAP.
-21. **Performance.** 1920x1080 full pipeline measured 5.9-6.4 s plus 2.6 s PNG save on this
-    machine, above the 4.0 s budget. Optimisations done: fast fBm octave generation, cached
-    guard blur, half-resolution moss texture, lazy Pillow layers in kintsugi, trimmed branch
-    count. Further work is listed in ROADMAP; the number is reported honestly rather than
-    claiming the budget.
+21. **Performance.** The first build measured 5.9-6.4 s for the 1920x1080 `render_wallpaper`
+    plus 2.6 s PNG save on this machine, above the 4.0 s budget. A profiling pass brought
+    `render_wallpaper` to 3.4-3.7 s (median 3.47 s over 5 warmed runs); `save_png` is about
+    3.0 s. Changes: multi-level Gaussian blur, coarse-grid fBm/ridged noise, shared shading
+    maps, vectorised tile statistics, in-place blending, cached moss colour ramp, 2x
+    kintsugi supersampling above 720p with integer box reduction for gold. Details are in
+    RENDERING.md. Timings are from one Windows machine; slower machines will be higher.
 22. **No third-party services.** No database, auth, payment, email, storage, AI or analytics
     providers are used or needed. Everything is local files.
+23. **Optimisation trade-offs.** (a) Kintsugi gold above 720p height is drawn at 2x
+    supersampling and reduced with a 2x2 box filter (`Image.reduce`), not LANCZOS; a 5760x3240
+    RGBA LANCZOS resize cost 0.56 s alone. Core and bevel masks keep LANCZOS. (b) Gaussian
+    blurs may coarsen up to 8x on large images, as long as the residual sigma is at least
+    1 px and the coarse image is at least 24 px; large-sigma blurs are low-frequency, so the
+    difference is not visible, and tests for constant, mean and variance still pass.
+    (c) fBm and ridged sums on large images may run on a reduced grid (upsampled once);
+    small test shapes take the original full-resolution path. (d) `moss.color_table` is
+    cached with `lru_cache`; `Palette` is a frozen dataclass, so the key is hashable and the
+    returned table is only read. (e) Pristine 1080p max tile std moved from 0.0070 to 0.0127
+    after these changes; both are far under the 0.0978 allowance.

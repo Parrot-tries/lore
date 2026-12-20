@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -107,6 +108,7 @@ def build_mask(
     return mask.astype(np.float32), target
 
 
+@lru_cache(maxsize=32)
 def color_table(seed: int, palette: Palette, mode: str) -> np.ndarray:
     """Return a (COLOR_LEVELS+1, 3) ramp of moss colors in OKLCH."""
     rng = derive(seed, "moss", "color")
@@ -151,14 +153,25 @@ def apply(rgb: np.ndarray, palette: Palette, req: RenderRequest, px: float) -> n
     texture = np.clip(resize(build_texture(coarse, req.seed, px * 0.5), (w, h)), 0.0, 1.0)
     attenuation = zone_map(req, (h, w))
     central = _central_attenuation((h, w))
-    alpha = mask * (0.45 + 0.55 * texture) * np.float32(0.85)
-    alpha = alpha * np.float32(req.strength) * attenuation * central
-    alpha = np.clip(alpha, 0.0, 1.0).astype(np.float32)
+    alpha = texture * np.float32(0.55)
+    alpha += np.float32(0.45)
+    alpha *= mask
+    alpha *= np.float32(0.85 * req.strength)
+    alpha *= attenuation
+    alpha *= central
+    np.clip(alpha, 0.0, 1.0, out=alpha)
     table = color_table(req.seed, palette, req.mode)
-    indices = np.clip((texture * COLOR_LEVELS).astype(np.int32), 0, COLOR_LEVELS)
-    moss_rgb = table[indices]
+    indices = texture * np.float32(COLOR_LEVELS)
+    np.clip(indices, 0.0, COLOR_LEVELS, out=indices)
+    moss_rgb = table[indices.astype(np.int32)]
     shade = lighting.shade_map(texture, px * 0.6)
-    moss_rgb = moss_rgb * (1.0 + np.float32(0.30) * (shade - np.float32(shade.mean())))[..., None]
-    moss_rgb = np.clip(moss_rgb, 0.0, 1.0)
-    out = rgb * (1.0 - alpha[..., None]) + moss_rgb * alpha[..., None]
-    return np.clip(out, 0.0, 1.0).astype(np.float32)
+    shade -= np.float32(shade.mean())
+    shade *= np.float32(0.30)
+    shade += np.float32(1.0)
+    moss_rgb *= shade[..., None]
+    np.clip(moss_rgb, 0.0, 1.0, out=moss_rgb)
+    out = moss_rgb - rgb
+    out *= alpha[..., None]
+    out += rgb
+    np.clip(out, 0.0, 1.0, out=out)
+    return out.astype(np.float32, copy=False)

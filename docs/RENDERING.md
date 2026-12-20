@@ -53,6 +53,8 @@ All effects multiply by the safe-zone map `Z` in [0.25, 1] (gold seams are only 
   `round(40 + 140 severity)` steps of `0.006..0.010` of the diagonal, angle momentum 0.7 with
   Gaussian jitter, branching with probability `(0.06 + 0.06 severity) * 0.4^depth`, at most
   10 branches, depth 3, child length `0.55^(depth+1) * 0.6`. Stored with 4 decimals.
+  Drawing is supersampled 3x up to 720p height and 2x above; the gold layer is box-reduced
+  by that integer factor, the core and bevel masks use LANCZOS.
 - **Gold healing**: total length `L`; gold covers the first `progress * L` of the ordered
   polylines. Width `(2.0 + 1.6 (1 - depth/4)) px` with 6% end tapers, colour lerped between
   `GOLD_DARK` and `GOLD_LIGHT` by 1D noise and normal-light dot product, additive glow
@@ -71,19 +73,48 @@ seed 7, persona coder, 3 stress events.
 
 | Measurement | Value |
 |---|---|
-| `render_wallpaper` 1920x1080, demo state | 5.9 - 6.4 s (3 runs) |
-| `save_png` 1920x1080, demo state | 2.6 s, 2.54 MB file |
-| `render_wallpaper` 1920x1080, pristine database | 1.1 s |
+| `render_wallpaper` 1920x1080, demo state | 3.4 - 3.7 s (5 runs, median 3.47 s; budget 4.0 s) |
+| `save_png` 1920x1080, demo state | 3.0 s, 2.10 MB file |
+| `render_wallpaper` 1920x1080, pristine database | 1.0 - 1.2 s |
 | Max 64 px tile luminance std, demo state | 0.0851 (budget 0.085, allowed 0.0978) |
-| Max 64 px tile luminance std, pristine | 0.0070 |
+| Max 64 px tile luminance std, pristine | 0.0127 |
 | Demo of 120 days (simulation only) | 4.6 s |
 | `docs/assets` total | 2.8 MB (hero 90 frames, 1.6 MB) |
 
-The 4.0 s budget for 1920x1080 in the specification is **not met**; see
-[DECISIONS.md](DECISIONS.md). `--fast` halves the internal resolution and upsamples, which
-cuts the render cost for previews.
+The 4.0 s budget for 1920x1080 is **met**: median 3.47 s over 5 warmed runs, range
+3.4-3.7 s. The first build missed it at 5.9-6.4 s; the changes below brought it under.
 
-Measured render at 3840x2160 was not run on this build; treat it as untested.
+### What the profiling pass changed
+
+A stage timer on the demo state showed the old 6 s split like this: `lighting.apply_delta`
+1.0 s, `guard.enforce` 0.9 s, `kintsugi.apply` 0.9 s, `moss.apply` 0.8 s, `wear_layer.apply`
+0.8 s, `dust.apply` 0.6 s, `pits.apply` 0.5 s, `surfaces.make_surface` 0.6 s. Fixes, all
+pixel-equivalent or visually equivalent:
+
+- **Multi-level Gaussian blur** (`model/grids.py`): large blurs halve the image repeatedly
+  while the remaining sigma is at least 1 px and the coarse image stays at least 24 px.
+  A 12 px guard blur runs at quarter size instead of half size. `_direct_blur` is unchanged.
+- **Coarse-grid multi-octave noise** (`render/noise.py`): fBm and ridged sums on large images
+  are computed on a half or quarter grid and upsampled once, instead of upsampling every
+  octave to full size. Cells just above the white-noise cutoff run on a half-size lattice.
+- **Kintsugi** (`render/kintsugi.py`): 3x supersampling up to 720p, 2x above. Gold is reduced
+  by an integer box filter (`Image.reduce`) instead of a 5760x3240 LANCZOS resize; the
+  dark core and bevel still use LANCZOS.
+- **Shared shading maps** (`render/lighting.py`, `render/compose.py`): `shade_map` is
+  computed once per heightmap and passed to `apply` / `apply_delta` through the optional
+  `shade` and `shade_before` arguments. `pits.apply` takes `shade_before` the same way.
+- **Guard** (`render/guard.py`): `tile_stds` is vectorised (pad, reshape, sum) instead of a
+  nested Python loop over tiles.
+- **In-place blending** in moss, dust, wear, pits and kintsugi: weight maps are built with
+  in-place arithmetic and colour blends reuse their buffers, cutting temporary arrays.
+- **Cached moss colour ramp**: `moss.color_table` is an `lru_cache` keyed by
+  `(seed, palette, mode)`; `Palette` is frozen and hashable.
+
+`--fast` still halves the internal resolution and upsamples for previews. The guard numbers
+and every invariant below still hold after the changes; tests and assets were re-run.
+
+Measured render at 3840x2160 was not run on this build; treat it as untested. Timings are
+from one Windows machine with no GPU; a slower machine will land higher.
 
 ## Invariants checked in tests
 

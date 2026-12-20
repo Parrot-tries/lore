@@ -34,6 +34,7 @@ CHILD_LENGTH_SCALE = 0.6
 MAX_DEPTH = 3
 SUPERSAMPLE = 3
 LARGE_IMAGE_SUPERSAMPLE = 2
+SMALL_IMAGE_HEIGHT = 720
 LARGE_IMAGE_HEIGHT = 1400
 CORE_COLOR = (0.05, 0.05, 0.05)
 
@@ -184,7 +185,9 @@ def apply(
     px = h / 1080.0
     now = float(req.as_of_ts if as_of_ts is None else as_of_ts)
     attenuation = zone_map(req, (h, w))
-    ss = SUPERSAMPLE if h <= LARGE_IMAGE_HEIGHT else LARGE_IMAGE_SUPERSAMPLE
+    # Three times supersampling is for small images; at 720p and above two times keeps
+    # the gold seams smooth and avoids a 5760x3240 RGBA downsample at 1080p.
+    ss = SUPERSAMPLE if h <= SMALL_IMAGE_HEIGHT else LARGE_IMAGE_SUPERSAMPLE
     if getattr(req, "fast", False):
         ss = min(ss, 2)
     big_size = (max(1, w * ss), max(1, h * ss))
@@ -277,33 +280,51 @@ def apply(
                 _draw_sparkles(gold_draw, event, gold_parts, ss, px)
 
     resample = Image.Resampling.LANCZOS
-    out = rgb.astype(np.float32).copy()
+    out = np.array(rgb, dtype=np.float32, copy=True)
     if core_img is not None and bevel_img is not None:
         core = np.asarray(_downsample(core_img, (w, h), resample), dtype=np.float32) / 255.0
         bevel = np.asarray(_downsample(bevel_img, (w, h), resample), dtype=np.float32) / 255.0
         if float(np.max(core)) > 0.0:
             shadow = gaussian_blur(core, 3.0 * px)
-            out = out * (1.0 - 0.20 * shadow)[..., None]
-            core_alpha = np.clip(core * 0.9, 0.0, 1.0)
+            shadow *= np.float32(0.20)
+            shadow *= np.float32(-1.0)
+            shadow += np.float32(1.0)
+            out *= shadow[..., None]
+            core_alpha = core * np.float32(0.9)
+            np.clip(core_alpha, 0.0, 1.0, out=core_alpha)
             dark_color = np.array(CORE_COLOR, dtype=np.float32)
-            out = (
-                out * (1.0 - core_alpha[..., None])
-                + dark_color[None, None, :] * core_alpha[..., None]
-            )
-            out = out + (0.15 * bevel * (1.0 - core_alpha))[..., None]
+            out *= 1.0 - core_alpha[..., None]
+            out += dark_color[None, None, :] * core_alpha[..., None]
+            bevel *= np.float32(0.15)
+            bevel *= np.float32(1.0) - core_alpha
+            out += bevel[..., None]
     if gold_img is not None:
-        gold_rgba = np.asarray(_downsample(gold_img, (w, h), resample), dtype=np.float32) / 255.0
+        gold_rgba = np.asarray(_downsample_box(gold_img, (w, h)), dtype=np.float32) / 255.0
         gold_alpha = np.clip(gold_rgba[..., 3], 0.0, 1.0)
         if float(np.max(gold_alpha)) > 0.0:
             gold_rgb = gold_rgba[..., :3]
-            out = out * (1.0 - gold_alpha[..., None]) + gold_rgb * gold_alpha[..., None]
+            out *= 1.0 - gold_alpha[..., None]
+            out += gold_rgb * gold_alpha[..., None]
             glow = gaussian_blur(gold_alpha, 4.0 * px)
-            out = out + (glow * np.float32(0.4 * 0.25))[..., None] * GOLD_GLOW_RGB[None, None, :]
-    return np.clip(out, 0.0, 1.0).astype(np.float32)
+            glow *= np.float32(0.4 * 0.25)
+            for channel in range(3):
+                out[..., channel] += glow * GOLD_GLOW_RGB[channel]
+    np.clip(out, 0.0, 1.0, out=out)
+    return out
 
 
 def _downsample(image: Image.Image, size: tuple[int, int], resample: int) -> Image.Image:
     return image.resize(size, resample)
+
+
+def _downsample_box(image: Image.Image, size: tuple[int, int]) -> Image.Image:
+    """Box-reduce supersampled gold by an integer factor; LANCZOS otherwise."""
+    w, h = size
+    if w > 0 and h > 0 and image.width % w == 0 and image.height % h == 0:
+        factor = image.width // w
+        if factor == image.height // h and factor in (2, 3, 4):
+            return image.reduce(factor)
+    return image.resize(size, Image.Resampling.LANCZOS)
 
 
 def _draw_sparkles(

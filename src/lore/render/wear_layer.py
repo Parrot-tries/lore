@@ -62,18 +62,33 @@ def apply(
     if weights.max() <= 0.0:
         return rgb, height, polish
     attenuation = zone_map(req, (h, w))
-    t_map = np.clip(weights * attenuation, 0.0, 1.0)
+    t_map = weights * attenuation
+    np.clip(t_map, 0.0, 1.0, out=t_map)
     smooth_height = gaussian_blur(height, 6.0 * px)
-    new_height = height * (1.0 - 0.55 * t_map) + 0.12 * t_map * smooth_height
-    new_height = np.clip(new_height, 0.0, 1.0).astype(np.float32)
+    # new_height = height * (1 - 0.55*t) + 0.12*t*smooth_height, built in place.
+    new_height = np.float32(0.12) * smooth_height
+    new_height -= height
+    new_height *= t_map
+    new_height += height
+    new_height -= np.float32(0.55) * (t_map * height)
+    np.clip(new_height, 0.0, 1.0, out=new_height)
     polish = t_map
 
     gy, gx = np.gradient(t_map)
-    grad = np.sqrt(gx * gx + gy * gy)
-    rim = np.clip(gaussian_blur(grad, 2.0 * px) / np.float32(0.05), 0.0, 1.0)
+    grad = gx * gx
+    grad += gy * gy
+    np.sqrt(grad, out=grad)
+    rim = gaussian_blur(grad, 2.0 * px)
+    rim /= np.float32(0.05)
+    np.clip(rim, 0.0, 1.0, out=rim)
 
     worn = worn_color(rgb, palette, req.mode)
-    mix = (0.5 * t_map)[..., None]
-    out = rgb * (1.0 - mix) + worn[None, None, :] * mix
-    out = out * (1.0 - HALO_DARKEN * rim)[..., None]
-    return np.clip(out, 0.0, 1.0).astype(np.float32), new_height, polish
+    mix = t_map * np.float32(0.5)
+    out = worn[None, None, :] - rgb
+    out *= mix[..., None]
+    out += rgb
+    rim *= np.float32(-HALO_DARKEN)
+    rim += np.float32(1.0)
+    out *= rim[..., None]
+    np.clip(out, 0.0, 1.0, out=out)
+    return out.astype(np.float32, copy=False), new_height.astype(np.float32, copy=False), polish

@@ -42,10 +42,19 @@ First release candidate.
   platforms, roadmap and decisions docs; GitHub Actions for lint, types, tests on a 3-OS x
   3-Python matrix, a separate `privacy-gates` job, wheel build and a tag-triggered release.
 
+### Changed
+
+- **Faster 1080p render.** Multi-level Gaussian blur, coarse-grid fBm/ridged noise, shared
+  shading maps, vectorised guard tile statistics, in-place blending, cached moss colour
+  ramp, and 2x kintsugi supersampling above 720p with integer box reduction for the gold
+  layer. 1920x1080 `render_wallpaper` now measures 3.4-3.7 s (median 3.47 s) instead of
+  5.9-6.4 s, so the 4.0 s render budget is met. Generated assets were rebuilt with the new
+  pipeline.
+
 ### Known limitations
 
-- 1920x1080 render measured 5.9-6.4 s plus 2.6 s PNG save on the build machine; the 4.0 s
-  budget is not met.
+- `save_png` with `optimize=True` adds about 3.0 s on the build machine; it is reported
+  separately from the 4.0 s render budget.
 - Verified on Windows only. Linux, macOS, Wayland, autostart and multi-monitor paths are
   untested or unsupported; see `docs/PLATFORMS.md`.
 - Exporters are tested structurally; none was loaded into its target application.

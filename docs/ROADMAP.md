@@ -13,9 +13,6 @@ partial for the release candidate; the rest are ideas.
 - **Light/dark mode by time of day.** `render.mode` is fixed in config.
 - **Real-platform verification.** Run the collectors, wallpaper setters and exporters on
   Linux X11, Linux Wayland and macOS, then update `docs/PLATFORMS.md`.
-- **1080p performance.** The 4.0 s render budget is missed (5.9-6.4 s on the build machine).
-  Profiling points at the per-segment Python loop in gold rendering and repeated grid
-  unpacking in wear computation.
 
 ## Bigger ideas
 

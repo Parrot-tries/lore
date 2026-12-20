@@ -22,17 +22,34 @@ def base_color(mode: str, palette: Palette) -> np.ndarray:
     return surface.astype(np.float32).reshape(3)
 
 
+def _tint(base: np.ndarray, field: np.ndarray) -> np.ndarray:
+    """Return field[..., None] * base as a new (h, w, 3) float32 image."""
+    rgb = np.empty(field.shape + (3,), dtype=np.float32)
+    for channel in range(3):
+        np.multiply(field, base[channel], out=rgb[..., channel])
+    return rgb
+
+
 def _slate(
     shape: tuple[int, int], px: float, rng: np.random.Generator, base: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
     drift = fbm(shape, 220.0 * px, 5, rng)
     strat = ridged(shape, 90.0 * px, 3, rng)
-    grain = value_noise_small(shape, rng) - 0.5
+    grain = value_noise_small(shape, rng)
+    grain -= np.float32(0.5)
     fine = fbm(shape, 2.4 * px, 2, rng)
-    lightness = 1.0 + 0.06 * drift + 0.018 * (strat - 0.5)
-    rgb = base[None, None, :] * lightness[..., None]
-    height = 0.5 + 0.35 * grain + 0.12 * fine
-    return rgb.astype(np.float32), np.clip(height, 0.0, 1.0).astype(np.float32)
+    lightness = drift * np.float32(0.06)
+    strat -= np.float32(0.5)
+    strat *= np.float32(0.018)
+    lightness += strat
+    lightness += np.float32(1.0)
+    rgb = _tint(base, lightness)
+    height = fine * np.float32(0.12)
+    grain *= np.float32(0.35)
+    height += grain
+    height += np.float32(0.5)
+    np.clip(height, 0.0, 1.0, out=height)
+    return rgb, height.astype(np.float32, copy=False)
 
 
 def _paper(
@@ -55,12 +72,17 @@ def _paper(
     grain = value_noise_small(shape, rng) - 0.5
     fine = fbm(shape, 3.0 * px, 2, rng)
     height = 0.4 * (0.5 + 0.5 * fibers) + 0.6 * (0.5 + 0.30 * grain + 0.10 * fine)
-    tone = 1.0 + 0.020 * fibers + 0.010 * fine
-    rgb = base[None, None, :] * tone[..., None]
-    accent = palette.rgb("accent").astype(np.float32).reshape(1, 1, 3)
-    tint = 0.03 if mode == "dark" else 0.02
-    rgb = rgb * (1.0 - tint) + accent * tint
-    return rgb.astype(np.float32), np.clip(height, 0.0, 1.0).astype(np.float32)
+    tone = fibers * np.float32(0.020)
+    tone += fine * np.float32(0.010)
+    tone += np.float32(1.0)
+    rgb = _tint(base, tone)
+    accent = palette.rgb("accent").astype(np.float32).reshape(3)
+    tint = np.float32(0.03 if mode == "dark" else 0.02)
+    for channel in range(3):
+        plane = rgb[..., channel]
+        plane *= np.float32(1.0) - tint
+        plane += accent[channel] * tint
+    return rgb, np.clip(height, 0.0, 1.0).astype(np.float32)
 
 
 def _concrete(
@@ -72,11 +94,20 @@ def _concrete(
     threshold = float(np.percentile(v, 99.2))
     pores = (v >= threshold).astype(np.float32)
     pores = gaussian_blur(pores, 0.8 * px)
-    grain = value_noise_small(shape, rng) - 0.5
-    lightness = 1.0 + 0.04 * blotch + 0.025 * mid
-    rgb = base[None, None, :] * lightness[..., None]
-    height = 0.5 + 0.16 * mid + 0.20 * grain - 0.45 * np.clip(pores * 3.0, 0.0, 1.0)
-    return rgb.astype(np.float32), np.clip(height, 0.0, 1.0).astype(np.float32)
+    grain = value_noise_small(shape, rng)
+    grain -= np.float32(0.5)
+    lightness = blotch * np.float32(0.04)
+    lightness += mid * np.float32(0.025)
+    lightness += np.float32(1.0)
+    rgb = _tint(base, lightness)
+    height = pores * np.float32(3.0)
+    np.clip(height, 0.0, 1.0, out=height)
+    height *= np.float32(-0.45)
+    height += mid * np.float32(0.16)
+    height += np.float32(0.5)
+    grain *= np.float32(0.20)
+    height += grain
+    return rgb, np.clip(height, 0.0, 1.0).astype(np.float32)
 
 
 def _oak(
@@ -89,12 +120,23 @@ def _oak(
     warp = fbm(shape, 180.0 * px, 3, rng)
     period = max(14.0 * px, 2.0)
     ys = np.arange(h, dtype=np.float32)[:, None] / period
-    rings = np.sin(np.float32(2.0 * np.pi) * (ys + 0.35 * warp)).astype(np.float32)
-    fine = value_noise_small(shape, rng) - 0.5
-    lightness = 1.0 + 0.045 * grain + 0.05 * rings
-    rgb = base[None, None, :] * lightness[..., None]
-    height = 0.5 + 0.25 * grain + 0.12 * rings + 0.20 * fine
-    return rgb.astype(np.float32), np.clip(height, 0.0, 1.0).astype(np.float32)
+    warp *= np.float32(0.35)
+    warp += ys
+    warp *= np.float32(2.0 * np.pi)
+    np.sin(warp, out=warp)
+    rings = warp
+    fine = value_noise_small(shape, rng)
+    fine -= np.float32(0.5)
+    lightness = grain * np.float32(0.045)
+    lightness += rings * np.float32(0.05)
+    lightness += np.float32(1.0)
+    rgb = _tint(base, lightness)
+    height = grain * np.float32(0.25)
+    height += rings * np.float32(0.12)
+    fine *= np.float32(0.20)
+    height += fine
+    height += np.float32(0.5)
+    return rgb, np.clip(height, 0.0, 1.0).astype(np.float32)
 
 
 def make_surface(

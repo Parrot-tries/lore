@@ -16,9 +16,44 @@ def _unit(vector: tuple[float, float, float]) -> np.ndarray:
 
 
 def _normals(height: np.ndarray, relief: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    gy, gx = np.gradient(height.astype(np.float32) * np.float32(relief))
-    inv = 1.0 / np.sqrt(gx * gx + gy * gy + 1.0)
-    return -gx * inv, -gy * inv, inv
+    gy, gx = np.gradient(height.astype(np.float32, copy=False) * np.float32(relief))
+    inv = np.float32(1.0) / np.sqrt(gx * gx + gy * gy + np.float32(1.0))
+    gx *= -inv
+    gy *= -inv
+    return gx, gy, inv
+
+
+def _ndotl(
+    nx: np.ndarray, ny: np.ndarray, nz: np.ndarray, light_dir: tuple[float, float, float]
+) -> np.ndarray:
+    lx, ly, lz = _unit(light_dir)
+    out = nx * lx
+    out += ny * ly
+    out += nz * lz
+    return out
+
+
+def _shade_from(
+    nx: np.ndarray, ny: np.ndarray, nz: np.ndarray, light_dir: tuple[float, float, float]
+) -> np.ndarray:
+    out = _ndotl(nx, ny, nz, light_dir)
+    return np.clip(out, 0.0, 1.0, out=out).astype(np.float32, copy=False)
+
+
+def _specular_from(
+    nx: np.ndarray,
+    ny: np.ndarray,
+    nz: np.ndarray,
+    polish: np.ndarray,
+    light_dir: tuple[float, float, float],
+) -> np.ndarray:
+    _, _, lz = _unit(light_dir)
+    ndotl = _ndotl(nx, ny, nz, light_dir)
+    rz = ndotl * np.float32(2.0) * nz - lz
+    np.clip(rz, 0.0, 1.0, out=rz)
+    rz **= np.float32(SPECULAR_POWER)
+    rz *= np.clip(polish, 0.0, 1.0)
+    return rz.astype(np.float32, copy=False)
 
 
 def shade_map(
@@ -26,8 +61,7 @@ def shade_map(
 ) -> np.ndarray:
     """Return Lambert shading values for a heightmap in [0, 1]."""
     nx, ny, nz = _normals(height, RELIEF_PX * px)
-    lx, ly, lz = _unit(light_dir)
-    return np.clip(nx * lx + ny * ly + nz * lz, 0.0, 1.0).astype(np.float32)
+    return _shade_from(nx, ny, nz, light_dir)
 
 
 def specular_map(
@@ -38,11 +72,7 @@ def specular_map(
 ) -> np.ndarray:
     """Return specular highlights scaled by a polish map (0..1)."""
     nx, ny, nz = _normals(height, RELIEF_PX * px)
-    lx, ly, lz = _unit(light_dir)
-    ndotl = nx * lx + ny * ly + nz * lz
-    rz = 2.0 * ndotl * nz - lz
-    spec = np.clip(rz, 0.0, 1.0) ** np.float32(SPECULAR_POWER)
-    return (spec * np.clip(polish, 0.0, 1.0)).astype(np.float32)
+    return _specular_from(nx, ny, nz, polish, light_dir)
 
 
 def apply(
@@ -52,14 +82,30 @@ def apply(
     strength: float = 0.3,
     polish: np.ndarray | None = None,
     px: float = 1.0,
+    *,
+    shade: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Apply Lambert shading and optional specular highlights to rgb."""
-    shade = shade_map(height, px, light_dir)
+    """Apply Lambert shading and optional specular highlights to rgb.
+
+    Pass ``shade`` to reuse a shading map that was already computed for ``height``.
+    """
+    normals: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
+    if shade is None or polish is not None:
+        normals = _normals(height, RELIEF_PX * px)
+    if shade is None:
+        assert normals is not None
+        shade = _shade_from(*normals, light_dir)
     delta = shade - np.float32(shade.mean())
-    out = rgb * (1.0 + np.float32(strength) * delta)[..., None]
+    delta *= np.float32(strength)
+    delta += np.float32(1.0)
+    out = rgb * delta[..., None]
     if polish is not None:
-        out = out + (SPECULAR_GAIN * specular_map(height, polish, px, light_dir))[..., None]
-    return np.clip(out, 0.0, 1.0).astype(np.float32)
+        assert normals is not None
+        spec = _specular_from(*normals, polish, light_dir)
+        spec *= np.float32(SPECULAR_GAIN)
+        out += spec[..., None]
+    np.clip(out, 0.0, 1.0, out=out)
+    return out.astype(np.float32, copy=False)
 
 
 def apply_delta(
@@ -70,11 +116,23 @@ def apply_delta(
     strength: float = 0.3,
     polish: np.ndarray | None = None,
     px: float = 1.0,
+    *,
+    shade_before: np.ndarray | None = None,
 ) -> np.ndarray:
-    """Apply only the shading change between two heightmaps, plus polish specular."""
-    before = shade_map(height_before, px, light_dir)
-    after = shade_map(height_after, px, light_dir)
-    out = rgb * (1.0 + np.float32(strength) * (after - before))[..., None]
+    """Apply only the shading change between two heightmaps, plus polish specular.
+
+    Pass ``shade_before`` to reuse the shading map of ``height_before``.
+    """
+    before = shade_map(height_before, px, light_dir) if shade_before is None else shade_before
+    nx, ny, nz = _normals(height_after, RELIEF_PX * px)
+    after = _shade_from(nx, ny, nz, light_dir)
+    after -= before
+    after *= np.float32(strength)
+    after += np.float32(1.0)
+    out = rgb * after[..., None]
     if polish is not None:
-        out = out + (SPECULAR_GAIN * specular_map(height_after, polish, px, light_dir))[..., None]
-    return np.clip(out, 0.0, 1.0).astype(np.float32)
+        spec = _specular_from(nx, ny, nz, polish, light_dir)
+        spec *= np.float32(SPECULAR_GAIN)
+        out += spec[..., None]
+    np.clip(out, 0.0, 1.0, out=out)
+    return out.astype(np.float32, copy=False)

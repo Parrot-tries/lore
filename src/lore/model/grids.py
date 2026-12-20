@@ -81,6 +81,9 @@ def unpack(blob: bytes, w: int = GRID_W, h: int = GRID_H) -> np.ndarray:
 
 LARGE_BLUR_SIGMA = 3.0
 LARGE_BLUR_PIXELS = 250_000
+MIN_COARSE_SIGMA = 1.0
+MIN_COARSE_DIM = 24
+MAX_COARSE_FACTOR = 8
 
 
 def _direct_blur(a: np.ndarray, sigma: float) -> np.ndarray:
@@ -117,14 +120,36 @@ def gaussian_blur(arr: np.ndarray, sigma: float) -> np.ndarray:
         raise ValueError("gaussian_blur expects a 2D array")
     if sigma <= 0 or a.size == 0 or a.shape[0] < 2 or a.shape[1] < 2:
         return a.copy()
-    if sigma >= LARGE_BLUR_SIGMA and a.size > LARGE_BLUR_PIXELS and min(a.shape) >= 64:
-        h, w = a.shape
-        pad_h, pad_w = h % 2, w % 2
-        core = np.pad(a, ((0, pad_h), (0, pad_w)), mode="edge") if (pad_h or pad_w) else a
-        coarse = core.reshape(core.shape[0] // 2, 2, core.shape[1] // 2, 2)
-        coarse = coarse.mean(axis=(1, 3)).astype(np.float32)
-        blurred = _direct_blur(coarse, sigma / 2.0)
+    h, w = a.shape
+    if a.size > LARGE_BLUR_PIXELS and min(h, w) >= 64:
+        # Halve repeatedly while the image is still large and the remaining sigma
+        # stays smooth. A 12 px blur on a 1080p image runs at quarter size instead of
+        # half size, which is four times cheaper and visually the same.
+        factor = 1
+        while (
+            factor < MAX_COARSE_FACTOR
+            and sigma / (factor * 2.0) >= MIN_COARSE_SIGMA
+            and min(h, w) // (factor * 2) >= MIN_COARSE_DIM
+        ):
+            factor *= 2
+        core = a
+        for _ in range(factor.bit_length() - 1):
+            core = _halve(core)
+        blurred = _direct_blur(core, sigma / factor)
         image = Image.fromarray(np.ascontiguousarray(blurred))
         upsampled = image.resize((w, h), Image.Resampling.BICUBIC)
-        return np.asarray(upsampled, dtype=np.float32)
+        return np.array(upsampled, dtype=np.float32, copy=True)
     return _direct_blur(a, sigma)
+
+
+def _halve(a: np.ndarray) -> np.ndarray:
+    """Average 2x2 blocks, repeating the last row or column when the size is odd."""
+    h, w = a.shape
+    padded = a
+    if h % 2 or w % 2:
+        padded = np.pad(a, ((0, h % 2), (0, w % 2)), mode="edge")
+    total = padded[0::2, 0::2] + padded[0::2, 1::2]
+    total += padded[1::2, 0::2]
+    total += padded[1::2, 1::2]
+    total *= np.float32(0.25)
+    return total.astype(np.float32, copy=False)

@@ -15,7 +15,7 @@ def resize(arr: np.ndarray, size: tuple[int, int], resample: int = BICUBIC) -> n
     a = np.ascontiguousarray(arr, dtype=np.float32)
     image = Image.fromarray(a)
     out = image.resize((max(1, int(size[0])), max(1, int(size[1]))), resample)
-    return np.asarray(out, dtype=np.float32)
+    return np.array(out, dtype=np.float32, copy=True)
 
 
 def smoothstep(
@@ -70,13 +70,35 @@ def _octave(shape: tuple[int, int], cell: float, rng: np.random.Generator) -> np
     if cell <= WHITE_CELL:
         return (rng.random((h, w), dtype=np.float32) * np.float32(2.0) - 1.0).astype(np.float32)
     factor = int(min(max(round(float(cell) / REDUCED_DIVISOR), 1), 8))
-    if factor <= 1 or min(h, w) < 64:
-        return gradient_noise(shape, cell, rng)
+    if factor <= 1:
+        # Even cells just above the white-noise cutoff run on a half-size lattice:
+        # the upsample keeps the same wavelength at a quarter of the cost.
+        if cell > WHITE_CELL and min(h, w) >= 64 and w * h > 65_536:
+            factor = 2
+        else:
+            return gradient_noise(shape, cell, rng)
     sh = max(2, (h + factor - 1) // factor)
     sw = max(2, (w + factor - 1) // factor)
     low = gradient_noise((sh, sw), cell / factor, rng)
     upsampled = resize(low, (w, h), Image.Resampling.BILINEAR)
     return np.clip(upsampled, -1.0, 1.0).astype(np.float32)
+
+
+def _coarse_factor(shape: tuple[int, int], highest_cell: float) -> int:
+    """Pick a power-of-two reduction for multi-octave noise on large images.
+
+    The whole sum is computed on the smaller grid and upsampled once, instead of
+    upsampling every octave to full size. The finest octave keeps at least 1.5 px
+    of headroom on the coarse grid, so the result stays visually identical.
+    """
+    h, w = shape
+    factor = 1
+    if min(h, w) >= 128 and h * w >= 262_144:
+        while (
+            factor < 8 and highest_cell / (factor * 2.0) >= 1.5 and min(h, w) // (factor * 2) >= 64
+        ):
+            factor *= 2
+    return factor
 
 
 def fbm(
@@ -89,16 +111,25 @@ def fbm(
 ) -> np.ndarray:
     """Fractal Brownian motion of gradient noise, normalized to ~[-1, 1]."""
     h, w = int(shape[0]), int(shape[1])
-    total = np.zeros((h, w), dtype=np.float32)
-    amplitude = 1.0
+    n = max(1, int(octaves))
     cell = float(base_cell)
+    factor = _coarse_factor((h, w), cell / (lacunarity ** (n - 1)))
+    sh = max(2, (h + factor - 1) // factor)
+    sw = max(2, (w + factor - 1) // factor)
+    total = np.zeros((sh, sw), dtype=np.float32)
+    amplitude = 1.0
+    coarse_cell = cell / factor
     norm = 0.0
-    for _ in range(max(1, int(octaves))):
-        total += np.float32(amplitude) * _octave((h, w), cell, rng)
+    for _ in range(n):
+        total += np.float32(amplitude) * _octave((sh, sw), coarse_cell, rng)
         norm += amplitude
         amplitude *= gain
-        cell /= lacunarity
-    return np.clip(total / np.float32(max(norm, 1e-6)), -1.0, 1.0).astype(np.float32)
+        coarse_cell /= lacunarity
+    total /= np.float32(max(norm, 1e-6))
+    np.clip(total, -1.0, 1.0, out=total)
+    if factor > 1:
+        return resize(total, (w, h), Image.Resampling.BILINEAR)
+    return total.astype(np.float32, copy=False)
 
 
 def ridged(
@@ -106,17 +137,28 @@ def ridged(
 ) -> np.ndarray:
     """Ridged fractal noise in [0, 1] with sharp creases."""
     h, w = int(shape[0]), int(shape[1])
-    total = np.zeros((h, w), dtype=np.float32)
-    amplitude = 1.0
+    n = max(1, int(octaves))
     cell = float(base_cell)
+    factor = _coarse_factor((h, w), cell / (2.0 ** (n - 1)))
+    sh = max(2, (h + factor - 1) // factor)
+    sw = max(2, (w + factor - 1) // factor)
+    total = np.zeros((sh, sw), dtype=np.float32)
+    amplitude = 1.0
+    coarse_cell = cell / factor
     norm = 0.0
-    for _ in range(max(1, int(octaves))):
-        n = _octave((h, w), cell, rng)
-        total += np.float32(amplitude) * (1.0 - np.abs(n))
+    for _ in range(n):
+        noise = _octave((sh, sw), coarse_cell, rng)
+        np.abs(noise, out=noise)
+        np.subtract(np.float32(1.0), noise, out=noise)
+        total += np.float32(amplitude) * noise
         norm += amplitude
         amplitude *= 0.5
-        cell /= 2.0
-    return np.clip(total / np.float32(max(norm, 1e-6)), 0.0, 1.0).astype(np.float32)
+        coarse_cell /= 2.0
+    total /= np.float32(max(norm, 1e-6))
+    np.clip(total, 0.0, 1.0, out=total)
+    if factor > 1:
+        return resize(total, (w, h), Image.Resampling.BILINEAR)
+    return total.astype(np.float32, copy=False)
 
 
 def value_noise_small(shape: tuple[int, int], rng: np.random.Generator) -> np.ndarray:

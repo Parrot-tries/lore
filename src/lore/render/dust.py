@@ -40,15 +40,15 @@ def apply(
     threshold = float(np.percentile(speck, 88.0))
     speck = np.clip((speck - threshold) / max(1.0 - threshold, 1e-6), 0.0, 1.0)
     fog = (fbm((h, w), 140.0 * px, 4, derive(req.seed, "dust", "fog")) + 1.0) * 0.5
-    dust_alpha = (
-        np.float32(req.dust_level)
-        * mask
-        * (0.5 * fog + 0.5 * speck)
-        * np.float32(0.55)
-        * np.float32(req.strength)
-        * attenuation
-    )
-    dust_alpha = np.clip(dust_alpha, 0.0, 1.0).astype(np.float32)
+    speck *= np.float32(0.5)
+    speck += np.float32(0.5) * fog
+    speck *= mask
+    speck *= np.float32(0.55 * req.dust_level * req.strength)
+    speck *= attenuation
+    np.clip(speck, 0.0, 1.0, out=speck)
     color = np.array(DARK_DUST if req.mode == "dark" else LIGHT_DUST, dtype=np.float32)
-    out = rgb * (1.0 - dust_alpha[..., None]) + color[None, None, :] * dust_alpha[..., None]
-    return np.clip(out, 0.0, 1.0).astype(np.float32)
+    out = color[None, None, :] - rgb
+    out *= speck[..., None]
+    out += rgb
+    np.clip(out, 0.0, 1.0, out=out)
+    return out.astype(np.float32, copy=False)

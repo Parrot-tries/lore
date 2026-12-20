@@ -144,23 +144,32 @@ def render_wallpaper(
     rng = derive(local.seed, "surface", local.style, local.mode)
     base, heightmap = surfaces.make_surface(local.style, local.mode, palette, (width, height), rng)
     surface_strength = 0.22 if local.mode == "dark" else 0.13
-    rgb = lighting.apply(base, heightmap, strength=surface_strength, px=px)
+    base_shade = lighting.shade_map(heightmap, px)
+    rgb = lighting.apply(base, heightmap, strength=surface_strength, px=px, shade=base_shade)
 
     if wear.maturity > 0.0:
         rgb, worn_height, polish = wear_layer.apply(rgb, heightmap, wear.traffic_w, palette, local)
         rgb = lighting.apply_delta(
-            rgb, heightmap, worn_height, strength=surface_strength * 1.5, polish=polish, px=px
+            rgb,
+            heightmap,
+            worn_height,
+            strength=surface_strength * 1.5,
+            polish=polish,
+            px=px,
+            shade_before=base_shade,
         )
         heightmap = worn_height
         rgb = rings.apply(rgb, wear.dwell_w, palette, local)
-        rgb, heightmap = pits.apply(rgb, heightmap, wear.clicks_w, local, px)
+        rgb, heightmap = pits.apply(
+            rgb, heightmap, wear.clicks_w, local, px, shade_before=lighting.shade_map(heightmap, px)
+        )
 
     rgb = dust.apply(rgb, wear.traffic_w, palette, local, px)
     rgb = moss.apply(rgb, palette, local, px)
     rgb = kintsugi.apply(
         rgb, events, palette, local, as_of_ts=local.as_of_ts, heal_days=local.heal_days
     )
-    rgb = rgb * vignette_map(shape, local.mode)[..., None]
+    rgb *= vignette_map(shape, local.mode)[..., None]
     rgb = guard.enforce(rgb, local.legibility_budget, px=px)
     uint8 = dither_to_uint8(np.clip(rgb, 0.0, 1.0), local.seed)
     return Image.fromarray(uint8, "RGB")

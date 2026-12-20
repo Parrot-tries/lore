@@ -50,16 +50,22 @@ def luminance(rgb: np.ndarray) -> np.ndarray:
 
 def tile_stds(luma: np.ndarray, tile: int) -> np.ndarray:
     """Return the luminance standard deviation of each tile."""
-    h, w = luma.shape
+    arr = np.asarray(luma, dtype=np.float32)
+    h, w = arr.shape
     ny = max(1, math.ceil(h / tile))
     nx = max(1, math.ceil(w / tile))
-    out = np.zeros((ny, nx), dtype=np.float32)
-    for ty in range(ny):
-        for tx in range(nx):
-            block = luma[ty * tile : (ty + 1) * tile, tx * tile : (tx + 1) * tile]
-            if block.size:
-                out[ty, tx] = float(block.std())
-    return out
+    ph, pw = ny * tile, nx * tile
+    padded = np.zeros((ph, pw), dtype=np.float32)
+    padded[:h, :w] = arr
+    blocks = padded.reshape(ny, tile, nx, tile)
+    row_counts = np.minimum(tile, np.maximum(h - np.arange(ny) * tile, 0))
+    col_counts = np.minimum(tile, np.maximum(w - np.arange(nx) * tile, 0))
+    counts = (row_counts[:, None] * col_counts[None, :]).astype(np.float64)
+    sums = blocks.sum(axis=(1, 3), dtype=np.float64)
+    means = sums / counts
+    squares = np.einsum("ijkl,ijkl->ik", blocks, blocks, dtype=np.float64) / counts
+    variance = np.maximum(squares - means * means, 0.0)
+    return np.sqrt(variance).astype(np.float32)
 
 
 def max_tile_std(rgb: np.ndarray, tile: int) -> float:
@@ -87,7 +93,8 @@ def enforce(rgb: np.ndarray, budget: float, px: float = 1.0, iterations: int = 2
         k_map = np.clip(gaussian_blur(k_map, max(FEATHER_SIGMA * px, 1.0)), 0.0, 1.0)
         if blurred is None:
             blurred = gaussian_blur_rgb(out, sigma)
-        out = np.clip(out * (1.0 - k_map[..., None]) + blurred * k_map[..., None], 0.0, 1.0)
+        out += (blurred - out) * k_map[..., None]
+        np.clip(out, 0.0, 1.0, out=out)
     return out.astype(np.float32)
 
 
