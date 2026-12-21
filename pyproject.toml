@@ -48,7 +48,7 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://parrot-tries.github.io/lore/"
+Homepage = "https://lore-jncizk.freebuff.site/"
 Repository = "https://github.com/Parrot-tries/lore"
 Issues = "https://github.com/Parrot-tries/lore/issues"
 Changelog = "https://github.com/Parrot-tries/lore/blob/master/CHANGELOG.md"

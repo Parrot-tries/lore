@@ -7,12 +7,11 @@
 **Your desktop has lore.** It ages with how you actually use it.
 
 [![CI](https://github.com/Parrot-tries/lore/actions/workflows/ci.yml/badge.svg)](https://github.com/Parrot-tries/lore/actions/workflows/ci.yml)
-[![Pages](https://github.com/Parrot-tries/lore/actions/workflows/pages.yml/badge.svg)](https://parrot-tries.github.io/lore/)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![no network](https://img.shields.io/badge/network-none-brightgreen.svg)](docs/PRIVACY.md)
 
-[**Website**](https://parrot-tries.github.io/lore/) · [Try the demo](#try-it-in-30-seconds) · [How it works](#the-five-mechanics) · [Privacy](#privacy) · [**Star on GitHub ⭐**](https://github.com/Parrot-tries/lore)
+[**Website**](https://lore-jncizk.freebuff.site/) · [Try the demo](#try-it-in-30-seconds) · [How it works](#the-five-mechanics) · [Privacy](#privacy) · [**Star on GitHub ⭐**](https://github.com/Parrot-tries/lore)
 
 </div>
 
