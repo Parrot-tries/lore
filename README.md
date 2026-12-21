@@ -11,7 +11,7 @@
 [![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![no network](https://img.shields.io/badge/network-none-brightgreen.svg)](docs/PRIVACY.md)
 
-[**Website**](https://parrot-tries.github.io/lore/) · [Try the demo](#try-it-in-30-seconds) · [How it works](#the-five-mechanics) · [Privacy](#privacy) · [**Star on GitHub ⭐**](https://github.com/Parrot-tries/lore)
+[**Website**](https://parrot-tries.github.io/lore/) · [**Portfolio**](https://parrot-tries.github.io/#project-lore) · [Try the demo](#try-it-in-30-seconds) · [How it works](#the-five-mechanics) · [Privacy](#privacy) · [**Star on GitHub ⭐**](https://github.com/Parrot-tries/lore)
 
 </div>
 
