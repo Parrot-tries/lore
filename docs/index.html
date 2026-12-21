@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lore — Your desktop has lore.</title>
+<meta name="description" content="lore is an open-source wallpaper engine that ages with how you actually use your computer. Mouse paths wear in, dust settles, stress cracks heal into gold — and it has no network code.">
+<meta name="theme-color" content="#0c1114">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="lore — Your desktop has lore.">
+<meta property="og:description" content="An open-source wallpaper that ages with you. Worn paths, coffee rings, dust, moss and gold-healed cracks. Local only, no network code.">
+<meta property="og:url" content="https://parrot-tries.github.io/lore/">
+<meta property="og:image" content="https://parrot-tries.github.io/lore/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="lore — Your desktop has lore.">
+<meta name="twitter:description" content="An open-source wallpaper that ages with you. Local only, no network code.">
+<meta name="twitter:image" content="https://parrot-tries.github.io/lore/assets/og.png">
+<style>
+  :root {
+    --bg: #0c1114;
+    --bg-soft: #10171b;
+    --panel: #121a1f;
+    --panel-2: #0f161a;
+    --line: rgba(236, 231, 220, .12);
+    --line-strong: rgba(236, 231, 220, .22);
+    --text: #ece7dc;
+    --muted: #a7afb1;
+    --faint: #7d878a;
+    --gold: #e0b25a;
+    --gold-bright: #f0c877;
+    --gold-soft: rgba(224, 178, 90, .12);
+    --moss: #8aa67a;
+    --moss-soft: rgba(138, 166, 122, .12);
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --wrap: 1120px;
+    --radius: 18px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: var(--gold); color: #14100a; }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  h1, h2, h3, h4 { margin: 0; font-weight: 600; }
+  p { margin: 0; }
+  code, pre { font-family: var(--mono); }
+  .wrap { width: min(var(--wrap), calc(100% - 48px)); margin-inline: auto; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--gold); color: #14100a; padding: 8px 14px; border-radius: 8px; z-index: 100; }
+  .skip:focus { left: 16px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  /* ---------- nav ---------- */
+  header.site {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(12, 17, 20, .82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    height: 64px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-family: var(--serif);
+    font-size: 24px;
+    letter-spacing: .01em;
+  }
+  .brand svg { width: 26px; height: 26px; }
+  .nav-links {
+    display: flex;
+    gap: 24px;
+    margin-left: auto;
+    font-size: 14.5px;
+    color: var(--muted);
+  }
+  .nav-links a { text-decoration: none; transition: color .2s ease; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--text);
+    transition: border-color .2s ease, background .2s ease, transform .2s ease;
+    white-space: nowrap;
+  }
+  .nav-cta:hover { border-color: var(--gold); background: var(--gold-soft); transform: translateY(-1px); }
+  .nav-cta svg { width: 15px; height: 15px; fill: var(--gold); }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; overflow: hidden; padding: 84px 0 76px; }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: -20% -10% auto auto;
+    width: 760px;
+    height: 760px;
+    background: radial-gradient(circle, rgba(224, 178, 90, .14) 0%, rgba(224, 178, 90, .04) 38%, transparent 68%);
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.04fr .96fr;
+    gap: 56px;
+    align-items: center;
+  }
+  .hero-grid > *, .split > *, .mech-grid > *, .steps > *, .days > * { min-width: 0; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 22px;
+  }
+  .eyebrow .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 0 4px rgba(224, 178, 90, .16);
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(52px, 7.2vw, 88px);
+    line-height: .98;
+    letter-spacing: -.025em;
+    margin-bottom: 24px;
+  }
+  h1 em { font-style: italic; color: var(--gold); }
+  .lede {
+    font-size: clamp(17px, 1.55vw, 19.5px);
+    color: #c8c5bc;
+    max-width: 56ch;
+    line-height: 1.62;
+    margin-bottom: 30px;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 34px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 22px;
+    border-radius: 12px;
+    font-size: 15.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
+    border: 1px solid transparent;
+  }
+  .btn svg { width: 17px; height: 17px; fill: currentColor; }
+  .btn-gold { background: var(--gold); color: #17120a; box-shadow: 0 10px 30px -12px rgba(224, 178, 90, .55); }
+  .btn-gold:hover { background: var(--gold-bright); transform: translateY(-2px); box-shadow: 0 14px 34px -12px rgba(224, 178, 90, .65); }
+  .btn-ghost { border-color: var(--line-strong); color: var(--text); background: rgba(255, 255, 255, .015); }
+  .btn-ghost:hover { border-color: var(--gold); background: var(--gold-soft); transform: translateY(-2px); }
+  .btn-outline-gold { border-color: var(--gold); color: var(--gold); }
+  .btn-outline-gold:hover { background: var(--gold-soft); transform: translateY(-2px); }
+
+  .install {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .012));
+    border-radius: 14px;
+    overflow: hidden;
+    max-width: 520px;
+  }
+  .install-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px 9px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12.5px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 12px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: color .2s ease, border-color .2s ease, background .2s ease;
+  }
+  .copy:hover { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+  .copy.done { color: var(--moss); border-color: var(--moss); background: var(--moss-soft); }
+  .install pre, .term pre {
+    margin: 0;
+    padding: 15px 18px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: #d9d4c8;
+    tab-size: 2;
+  }
+  .term pre, .install pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .install pre .c, .term pre .c { color: var(--faint); }
+  .install pre .p, .term pre .p { color: var(--gold); user-select: none; }
+  .install .note { padding: 0 18px 13px; font-size: 12.5px; color: var(--faint); margin-top: -4px; }
+
+  .hero-art { margin: 0; }
+  .frame {
+    position: relative;
+    border-radius: 20px;
+    border: 1px solid var(--line-strong);
+    background: #0a0e11;
+    padding: 10px;
+    box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .8), 0 0 0 1px rgba(224, 178, 90, .06);
+  }
+  .frame::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: 21px;
+    background: linear-gradient(140deg, rgba(224, 178, 90, .3), transparent 35%, transparent 70%, rgba(138, 166, 122, .18));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    padding: 1px;
+    pointer-events: none;
+  }
+  .frame img { width: 100%; border-radius: 12px; height: auto; }
+  .hero-art figcaption {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 6px 0;
+    font-size: 12.5px;
+    color: var(--faint);
+    letter-spacing: .02em;
+  }
+  .hero-art figcaption span:first-child { color: var(--muted); }
+
+  /* ---------- ticker ---------- */
+  .stats {
+    border-block: 1px solid var(--line);
+    background: var(--panel-2);
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .stat {
+    padding: 24px 22px;
+    border-left: 1px solid var(--line);
+  }
+  .stat:first-child { border-left: 0; padding-left: 0; }
+  .stat b {
+    display: block;
+    font-family: var(--serif);
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -.01em;
+    color: var(--text);
+    line-height: 1.2;
+  }
+  .stat span { display: block; font-size: 13px; color: var(--faint); margin-top: 3px; }
+
+  /* ---------- sections ---------- */
+  section { padding: 96px 0; }
+  .section-head { max-width: 720px; margin-bottom: 48px; }
+  .kicker {
+    font-size: 12.5px;
+    letter-spacing: .11em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(34px, 4.4vw, 48px);
+    line-height: 1.08;
+    letter-spacing: -.02em;
+    margin-bottom: 18px;
+  }
+  h2 em { font-style: italic; color: var(--gold); }
+  .section-head p { color: var(--muted); font-size: 18px; max-width: 62ch; }
+
+  /* story */
+  .days {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-top: 44px;
+  }
+  .days figure { margin: 0; }
+  .days .img {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: #0a0e11;
+  }
+  .days img { width: 100%; height: auto; transition: transform .5s ease; }
+  .days figure:hover img { transform: scale(1.025); }
+  .days figcaption {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 12px 4px 0;
+    font-size: 13.5px;
+    color: var(--faint);
+  }
+  .days figcaption b { color: var(--text); font-weight: 600; font-size: 14px; }
+  .story-note {
+    margin-top: 34px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--gold);
+    border-radius: 10px;
+    background: var(--panel-2);
+    color: var(--muted);
+    font-size: 15.5px;
+    max-width: 840px;
+  }
+  .story-note strong { color: var(--text); font-weight: 600; }
+
+  /* mechanics */
+  .alt { background: var(--bg-soft); border-block: 1px solid var(--line); }
+  .mech-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .card {
+    position: relative;
+    padding: 26px 24px 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .028), rgba(255, 255, 255, .008));
+    transition: border-color .25s ease, transform .25s ease, background .25s ease;
+    overflow: hidden;
+  }
+  .card:hover { border-color: var(--line-strong); transform: translateY(-3px); }
+  .card .num {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 15px;
+    color: var(--gold);
+    margin-bottom: 12px;
+    display: block;
+  }
+  .card h3 { font-family: var(--serif); font-size: 24px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: 15px; line-height: 1.62; }
+  .card.wide { grid-column: 1 / -1; display: grid; grid-template-columns: 1.05fr .95fr; gap: 34px; align-items: center; }
+  .card.wide img { border-radius: 10px; border: 1px solid var(--line); width: 100%; height: auto; }
+  .card.spacer { display: none; }
+
+  /* privacy */
+  .privacy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 8px;
+  }
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 26px 26px 24px;
+    background: var(--panel-2);
+  }
+  .panel h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--serif);
+    font-size: 22px;
+    margin-bottom: 14px;
+  }
+  .panel h3 .tagmark { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  .panel.keep h3 .tagmark { background: var(--moss); }
+  .panel.never h3 .tagmark { background: #c96e5e; }
+  .panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .panel li { position: relative; padding-left: 20px; color: var(--muted); font-size: 15.5px; }
+  .panel li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+  .panel.keep li::before { background: var(--moss); opacity: .7; }
+  .panel.never li::before { background: #c96e5e; opacity: .75; }
+  .panel li strong { color: var(--text); font-weight: 600; }
+  .fine { color: var(--faint); font-size: 14px; margin-top: 18px; }
+  .fine code { color: var(--muted); background: rgba(255, 255, 255, .05); border: 1px solid var(--line); padding: 2px 6px; border-radius: 5px; font-size: 12.5px; }
+
+  /* try */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .term {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--panel-2);
+    overflow: hidden;
+  }
+  .term-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .term-head .step {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--gold-soft);
+    color: var(--gold);
+    font-size: 11.5px;
+    font-weight: 700;
+    flex: none;
+  }
+  .term-head .copy { margin-left: auto; }
+  .term pre { flex: 1; }
+  .term-foot { padding: 0 18px 16px; font-size: 13px; color: var(--faint); margin-top: -4px; }
+  .try-note { margin-top: 18px; color: var(--faint); font-size: 14px; max-width: 75ch; }
+  .try-note strong { color: var(--muted); font-weight: 600; }
+
+  /* exports */
+  .export-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 26px;
+  }
+  .chip {
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--muted);
+    background: rgba(255, 255, 255, .015);
+  }
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 50px;
+    align-items: center;
+  }
+  .split .art {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px;
+    background: var(--panel-2);
+  }
+  .split .art img { border-radius: 8px; }
+  .split .art figcaption { margin-top: 12px; font-size: 12.5px; color: var(--faint); }
+  .split ul.checks { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px; }
+  .split ul.checks li { position: relative; padding-left: 26px; color: var(--muted); font-size: 15.5px; }
+  .split ul.checks li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: .45em;
+    width: 11px;
+    height: 6px;
+    border-left: 2px solid var(--gold);
+    border-bottom: 2px solid var(--gold);
+    transform: rotate(-45deg);
+  }
+  .split ul.checks strong { color: var(--text); font-weight: 600; }
+
+  /* faq */
+  .faq { max-width: 820px; }
+  details {
+    border-bottom: 1px solid var(--line);
+    padding: 20px 4px;
+  }
+  details summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    align-items: baseline;
+    font-family: var(--serif);
+    font-size: 21px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after {
+    content: "+";
+    font-family: var(--sans);
+    font-weight: 400;
+    font-size: 24px;
+    color: var(--gold);
+    line-height: 1;
+    flex: none;
+  }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--muted); font-size: 15.5px; margin-top: 11px; max-width: 70ch; }
+  details p code { color: var(--text); background: rgba(255, 255, 255, .05); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; font-size: 12.5px; }
+
+  /* footer cta */
+  .final {
+    padding: 0 0 96px;
+  }
+  .final-card {
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 24px;
+    padding: 64px 28px;
+    background:
+      radial-gradient(700px 300px at 50% 0%, rgba(224, 178, 90, .12), transparent 70%),
+      linear-gradient(180deg, #121a1f, #0d1317);
+  }
+  .final-card h2 { margin-bottom: 14px; }
+  .final-card p { color: var(--muted); max-width: 52ch; margin: 0 auto 28px; font-size: 17.5px; }
+  .final-card .actions { justify-content: center; margin-bottom: 0; }
+  footer.site-footer {
+    border-top: 1px solid var(--line);
+    padding: 30px 0 40px;
+    color: var(--faint);
+    font-size: 13.5px;
+  }
+  .footer-row { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 20px; }
+  .footer-links a { text-decoration: none; color: var(--muted); transition: color .2s ease; }
+  .footer-links a:hover { color: var(--gold); }
+  .footer-brand { display: inline-flex; align-items: center; gap: 8px; font-family: var(--serif); font-size: 17px; color: var(--text); }
+  .footer-brand img { width: 18px; height: 18px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  /* responsive */
+  @media (max-width: 980px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 44px; }
+    .hero { padding: 60px 0 60px; }
+    .hero-art { max-width: 620px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(3) { border-left: 0; padding-left: 0; }
+    .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .mech-grid { grid-template-columns: 1fr 1fr; }
+    .card.wide { grid-column: span 2; }
+    .steps { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; gap: 32px; }
+  }
+  @media (max-width: 720px) {
+    body { font-size: 16px; }
+    .wrap { width: min(var(--wrap), calc(100% - 32px)); }
+    .nav { height: 58px; gap: 14px; }
+    .nav-links { display: none; }
+    .nav-cta { margin-left: auto; }
+    .hero-art figcaption { flex-direction: column; gap: 3px; }
+    section { padding: 68px 0; }
+    .days { grid-template-columns: 1fr; gap: 22px; }
+    .mech-grid { grid-template-columns: 1fr; }
+    .card.wide { grid-column: auto; grid-template-columns: 1fr; }
+    .privacy-grid { grid-template-columns: 1fr; }
+    .final-card { padding: 46px 22px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <nav class="wrap nav" aria-label="Main">
+    <a class="brand" href="#top" aria-label="lore home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0c1114"/><path d="M13 46 L26 31 L22 22 L36 12" fill="none" stroke="#e0b25a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 12 L42 26 L53 21 M42 26 L39 45 L48 52" fill="none" stroke="#e0b25a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/></svg>
+      lore
+    </a>
+    <div class="nav-links">
+      <a href="#story">The idea</a>
+      <a href="#mechanics">Mechanics</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#start">Try it</a>
+      <a href="https://github.com/Parrot-tries/lore#readme">Docs</a>
+    </div>
+    <a class="nav-cta" href="https://github.com/Parrot-tries/lore" aria-label="Star lore on GitHub">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25l2.2 4.46 4.92.72-3.56 3.47.84 4.9L8 11.48 3.6 13.8l.84-4.9L.88 5.43l4.92-.72L8 .25z"/></svg>
+      Star on GitHub
+    </a>
+  </nav>
+</header>
+
+<main id="main">
+  <a id="top"></a>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow"><span class="dot"></span> Open source · Local only · No network code</p>
+        <h1>Your desktop<br><em>has lore.</em></h1>
+        <p class="lede">lore is a wallpaper engine that remembers how you use your computer. Mouse routes wear into the surface. Untouched corners gather dust. Hard weeks open cracks that heal into gold. Your screen stops looking factory-new and starts looking lived-in.</p>
+        <div class="actions">
+          <a class="btn btn-gold" href="https://github.com/Parrot-tries/lore">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25l2.2 4.46 4.92.72-3.56 3.47.84 4.9L8 11.48 3.6 13.8l.84-4.9L.88 5.43l4.92-.72L8 .25z"/></svg>
+            Star on GitHub
+          </a>
+          <a class="btn btn-ghost" href="#story">See how it ages</a>
+        </div>
+        <div class="install">
+          <div class="install-head">
+            <span>Try the 30-second demo</span>
+            <button class="copy" type="button" data-copy="git clone https://github.com/Parrot-tries/lore.git
+cd lore &amp;&amp; pip install -e .
+lore demo --days 120 --out ./demo-data
+LORE_HOME=./demo-data lore render --out aged.png">Copy</button>
+          </div>
+          <pre><code><span class="c"># run the whole thing in a throwaway folder</span>
+<span class="p">$</span> git clone https://github.com/Parrot-tries/lore.git
+<span class="p">$</span> cd lore &amp;&amp; pip install -e .
+<span class="p">$</span> lore demo --days 120 --out ./demo-data
+<span class="p">$</span> LORE_HOME=./demo-data lore render --out aged.png</code></pre>
+          <p class="note">Isolated demo home. It never touches your real data. Python 3.10+.</p>
+        </div>
+      </div>
+      <figure class="hero-art">
+        <div class="frame">
+          <img src="assets/hero.gif" width="480" height="270" alt="Looping timelapse of a dark slate wallpaper aging over 120 simulated days: traffic paths polish in, moss grows at the edges, and cracks open and heal into gold.">
+        </div>
+        <figcaption><span>lore timelapse</span><span>120 simulated days · seed 7</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div class="stats" aria-label="Project facts">
+    <div class="wrap stats-grid">
+      <div class="stat"><b>0</b><span>network modules in the app</span></div>
+      <div class="stat"><b>254</b><span>tests · 88% coverage</span></div>
+      <div class="stat"><b>9</b><span>theme export formats</span></div>
+      <div class="stat"><b>~3.5 s</b><span>for a 1080p render with a full demo</span></div>
+    </div>
+  </div>
+
+  <section id="story">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">The idea</p>
+        <h2>A screen you touch every day —<br>but it never <em>shows it.</em></h2>
+        <p>Your desk chair, your keyboard and your favourite mug all carry marks from use. Your desktop stays perfect forever. lore flips that: it treats the wallpaper like a well-used object, built from small, honest signals that stay on your machine.</p>
+      </div>
+      <div class="days">
+        <figure>
+          <div class="img"><img src="assets/day0.png" width="800" height="450" loading="lazy" alt="Day 0: a clean, dark slate wallpaper with a subtle gradient."></div>
+          <figcaption><b>Day 0</b> factory clean</figcaption>
+        </figure>
+        <figure>
+          <div class="img"><img src="assets/day30.png" width="800" height="450" loading="lazy" alt="Day 30: faint wear paths appear, a few coffee rings, dust in the corners and light moss at the edges."></div>
+          <figcaption><b>Day 30</b> paths and dust appear</figcaption>
+        </figure>
+        <figure>
+          <div class="img"><img src="assets/day120.png" width="800" height="450" loading="lazy" alt="Day 120: polished routes, coffee rings, moss creeping in from the edges and gold-sealed cracks."></div>
+          <figcaption><b>Day 120</b> worn in, cracked, healed in gold</figcaption>
+        </figure>
+      </div>
+      <p class="story-note"><strong>Nothing is random decoration.</strong> Every mark comes from your data or your demo history: pointer traffic, dwell time, clicks, active hours, hygiene signals and stress events. Same data, same seed and same date give byte-identical images.</p>
+    </div>
+  </section>
+
+  <section id="mechanics" class="alt">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Five quiet mechanics</p>
+        <h2>Wabi-sabi, <em>computed.</em></h2>
+        <p>Each effect is a real algorithm, not a filter. They run locally, share one 256×144 lattice of pointer counts, and stay inside a contrast budget so your icons and text remain readable.</p>
+      </div>
+      <div class="mech-grid">
+        <article class="card reveal">
+          <span class="num">01</span>
+          <h3>Desire paths</h3>
+          <p>Routes you repeat become smoother and slightly worn, with a faint edge halo. Grain variance inside a worn band drops by about 70%.</p>
+        </article>
+        <article class="card reveal">
+          <span class="num">02</span>
+          <h3>Coffee rings</h3>
+          <p>Places where the pointer rests leave up to seven faint ring stains. The radius grows with dwell time, like rings on a real desk.</p>
+        </article>
+        <article class="card reveal">
+          <span class="num">03</span>
+          <h3>Dust &amp; moss</h3>
+          <p>Untouched corners gather dust. Neglect signals feed a calibrated moss target that creeps in from the edges and recedes after a tidy.</p>
+        </article>
+        <article class="card reveal">
+          <span class="num">04</span>
+          <h3>Kintsugi cracks</h3>
+          <p>Stressful periods — a full disk, a dirty repo, a command you chose — open a jagged crack. When the stress clears, gold fills it over days and leaves a scar.</p>
+        </article>
+        <article class="card reveal">
+          <span class="num">05</span>
+          <h3>Signature colour</h3>
+          <p>A palette is derived from app categories in OKLCH with guaranteed contrast. It moves at most 6 degrees per day and exports to your whole desktop.</p>
+        </article>
+        <article class="card reveal">
+          <span class="num">06</span>
+          <h3>Legibility guard</h3>
+          <p>Every effect stays inside a local contrast budget, and safe zones fade marks behind desktop icons so labels stay readable.</p>
+        </article>
+        <article class="card wide reveal">
+          <div>
+            <span class="num">04 · detail</span>
+            <h3>Healed, not hidden</h3>
+            <p>Cracks open dark with a light bevel and soft shadow. Once the problem is gone, the gold seam emerges over <code>heal_days</code> and stays as a record of the week you had.</p>
+          </div>
+          <img src="assets/kintsugi.png" width="640" height="360" loading="lazy" alt="Close-up of a healed crack with a bright gold seam on a dark surface.">
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Privacy by construction</p>
+        <h2>Local only is not a promise.<br>It is a <em>test.</em></h2>
+        <p>lore reads coarse counts, never content. It has no networking code at all, and CI fails the build if anyone adds a network module or a key hook. Look at everything stored with <code>lore privacy</code>; delete it with <code>lore purge --yes</code>.</p>
+      </div>
+      <div class="privacy-grid">
+        <div class="panel keep">
+          <h3><span class="tagmark" aria-hidden="true"></span> Stays on your machine</h3>
+          <ul>
+            <li><strong>Pointer counts</strong> on a coarse 256×144 grid per day: traffic, dwell and clicks</li>
+            <li><strong>App categories</strong> in seconds per day — process names are thrown away in memory</li>
+            <li><strong>Hygiene numbers</strong>: uptime, Downloads/Desktop file counts, Trash size, disk usage</li>
+            <li><strong>Stress readings</strong> you enable, plus the date range of a stored event</li>
+            <li><strong>One palette</strong> derived from the categories you use</li>
+          </ul>
+        </div>
+        <div class="panel never">
+          <h3><span class="tagmark" aria-hidden="true"></span> Never collected</h3>
+          <ul>
+            <li><strong>Keystrokes</strong> — no key-event API exists in the source tree</li>
+            <li><strong>Window titles</strong> or file names</li>
+            <li><strong>URLs</strong>, clipboard or screenshots</li>
+            <li><strong>Process names</strong>, usernames or hostnames</li>
+            <li><strong>Telemetry</strong> — there is nowhere for your data to go</li>
+          </ul>
+        </div>
+      </div>
+      <p class="fine">Collection is opt-in: <code>lore init</code> explains what is stored and asks first. The full threat model is in <a href="https://github.com/Parrot-tries/lore/blob/master/docs/PRIVACY.md" style="color:var(--muted)">docs/PRIVACY.md</a>.</p>
+    </div>
+  </section>
+
+  <section id="start" class="alt">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Try it</p>
+        <h2>Aging wallpaper in <em>one minute.</em></h2>
+        <p>No account, no server, no network call. Install from source until the PyPI release is out, then play with a fake 120-day history in its own folder.</p>
+      </div>
+      <div class="steps">
+        <div class="term">
+          <div class="term-head">
+            <span class="step">1</span> Install from source
+            <button class="copy" type="button" data-copy="git clone https://github.com/Parrot-tries/lore.git
+cd lore
+pip install -e .">Copy</button>
+          </div>
+          <pre><code><span class="p">$</span> git clone https://github.com/Parrot-tries/lore.git
+<span class="p">$</span> cd lore
+<span class="p">$</span> pip install -e .</code></pre>
+          <p class="term-foot">Python 3.10+. Adds <code>[collect]</code> for live mouse and app categories.</p>
+        </div>
+        <div class="term">
+          <div class="term-head">
+            <span class="step">2</span> Make a fake history
+            <button class="copy" type="button" data-copy="lore demo --days 120 --out ./demo-data
+LORE_HOME=./demo-data lore render --out aged.png">Copy</button>
+          </div>
+          <pre><code><span class="p">$</span> lore demo --days 120 --out ./demo-data
+<span class="p">$</span> LORE_HOME=./demo-data lore render \
+    --out aged.png</code></pre>
+          <p class="term-foot">Three personas: <code>coder</code>, <code>designer</code>, <code>gamer</code>.</p>
+        </div>
+        <div class="term">
+          <div class="term-head">
+            <span class="step">3</span> Go live (optional)
+            <button class="copy" type="button" data-copy="lore init
+lore run
+lore status">Copy</button>
+          </div>
+          <pre><code><span class="p">$</span> lore init
+<span class="p">$</span> lore run
+<span class="p">$</span> lore status</code></pre>
+          <p class="term-foot"><code>lore init</code> asks for consent first. <code>lore run</code> renders every 60 minutes.</p>
+        </div>
+      </div>
+      <p class="try-note"><strong>Builder&#39;s shortcut:</strong> <code>lore render --demo-state --out preview.png</code> renders a 60-day state in one command. See every command in the <a href="https://github.com/Parrot-tries/lore#commands" style="color:var(--muted)">README</a>.</p>
+    </div>
+  </section>
+
+  <section id="themes">
+    <div class="wrap split">
+      <div>
+        <p class="kicker">Signature colour</p>
+        <h2>One palette, <em>everywhere.</em></h2>
+        <p class="lede" style="margin-bottom:0">The same local data that wears your wallpaper also picks a signature colour. It is generated in OKLab/OKLCH with a contrast floor, drifts slowly, and exports to the tools you already use.</p>
+        <div class="export-list" aria-label="Export formats">
+          <span class="chip">JSON</span>
+          <span class="chip">CSS</span>
+          <span class="chip">VS Code</span>
+          <span class="chip">ANSI terminal</span>
+          <span class="chip">Alacritty</span>
+          <span class="chip">Kitty</span>
+          <span class="chip">GTK</span>
+          <span class="chip">Windows Terminal</span>
+          <span class="chip">Xresources</span>
+        </div>
+        <ul class="checks">
+          <li><strong>Readable by default:</strong> WCAG contrast is enforced in dark and light mode.</li>
+          <li><strong>Slow drift:</strong> hue moves at most 6° per day, so the theme feels stable.</li>
+          <li><strong>Yours to inspect:</strong> all nine files are generated locally by <code>lore export</code>.</li>
+        </ul>
+      </div>
+      <figure class="art" style="margin:0">
+        <img src="assets/palette.png" width="800" height="220" loading="lazy" alt="A row of palette swatches with hex labels, derived from the demo data.">
+        <figcaption>Signature palette from the 120-day demo state.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="faq" class="alt">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Questions</p>
+        <h2>Before you <em>install.</em></h2>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Will it slow my computer?</summary>
+          <p>Rendering happens every 60 minutes by default. An empty database renders a 1080p wallpaper in about 1.0 s; a full 120-day demo state takes 3.4–3.7 s (median 3.5 s) on the build machine. Collection is a coalesced mouse listener and a 5-second poll.</p>
+        </details>
+        <details>
+          <summary>Does it record my keystrokes or screen?</summary>
+          <p>No. There is no key-event API anywhere in the source, and a test fails the build if one is added. No window titles, file names, URLs, clipboard or screenshots are read. App usage is stored as seconds per category only.</p>
+        </details>
+        <details>
+          <summary>Where does my data go?</summary>
+          <p>Into one local SQLite file in your user data folder. There is no server and no network code. Run <code>lore privacy</code> to see every stored field and a heatmap, or <code>lore purge --yes</code> to delete it. The next render is pristine.</p>
+        </details>
+        <details>
+          <summary>Can I undo the aging?</summary>
+          <p>Yes. <code>lore wipe</code> clears dust, and <code>lore tidy</code> starts moss receding over days. <code>lore purge --yes</code> removes the database completely.</p>
+        </details>
+        <details>
+          <summary>Which platforms work?</summary>
+          <p>Built and tested on Windows with Python 3.12. Linux and macOS code paths exist, and CI smoke tests run on Linux X11, Linux Wayland and macOS. Windows, Linux and macOS are all in the test matrix. See <a href="https://github.com/Parrot-tries/lore/blob/master/docs/PLATFORMS.md" style="color:var(--muted)">docs/PLATFORMS.md</a> for the honest feature table.</p>
+        </details>
+        <details>
+          <summary>Why moss? Why gold cracks?</summary>
+          <p>Neglect should be visible without being loud. Moss grows from the edges inward and recedes after a tidy, like the real thing. Kintsugi turns a past failure into a gold seam — a small, quiet record that it happened, and that you fixed it.</p>
+        </details>
+        <details>
+          <summary>Is it really open source?</summary>
+          <p>Yes, MIT licensed. Read the code, run the tests, open issues and send pull requests at <a href="https://github.com/Parrot-tries/lore" style="color:var(--muted)">github.com/Parrot-tries/lore</a>. A star helps other people find it.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <div class="final-card">
+        <p class="kicker">Open source · MIT</p>
+        <h2>Give your desktop <em>a history.</em></h2>
+        <p>If you like the idea of a screen that ages with you, star the repo so more people find it — and try the demo tonight.</p>
+        <div class="actions">
+          <a class="btn btn-gold" href="https://github.com/Parrot-tries/lore">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25l2.2 4.46 4.92.72-3.56 3.47.84 4.9L8 11.48 3.6 13.8l.84-4.9L.88 5.43l4.92-.72L8 .25z"/></svg>
+            Star lore on GitHub
+          </a>
+          <a class="btn btn-outline-gold" href="https://github.com/Parrot-tries/lore/blob/master/README.md">Read the README</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <span class="footer-brand"><img src="assets/favicon.svg" alt="" width="18" height="18"> lore</span>
+    <div class="footer-links">
+      <a href="https://github.com/Parrot-tries/lore">GitHub</a>
+      <a href="https://github.com/Parrot-tries/lore/blob/master/README.md">README</a>
+      <a href="https://github.com/Parrot-tries/lore/blob/master/docs/PRIVACY.md">Privacy</a>
+      <a href="https://github.com/Parrot-tries/lore/blob/master/docs/ARCHITECTURE.md">Architecture</a>
+      <a href="https://github.com/Parrot-tries/lore/blob/master/LICENSE">MIT License</a>
+    </div>
+    <span>Built from local signals only. No trackers on this page.</span>
+  </div>
+</footer>
+
+<script>
+  document.querySelectorAll('.copy').forEach(function (button) {
+    button.addEventListener('click', function () {
+      var text = button.getAttribute('data-copy') || '';
+      function done() {
+        var label = button.textContent;
+        button.textContent = 'Copied';
+        button.classList.add('done');
+        setTimeout(function () {
+          button.textContent = label;
+          button.classList.remove('done');
+        }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+      } else {
+        fallback(text, done);
+      }
+    });
+  });
+  function fallback(text, done) {
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(area);
+  }
+</script>
+</body>
+</html>

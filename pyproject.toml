@@ -47,6 +47,12 @@ dev = [
   "build>=1.0",
 ]
 
+[project.urls]
+Homepage = "https://parrot-tries.github.io/lore/"
+Repository = "https://github.com/Parrot-tries/lore"
+Issues = "https://github.com/Parrot-tries/lore/issues"
+Changelog = "https://github.com/Parrot-tries/lore/blob/master/CHANGELOG.md"
+
 [project.scripts]
 lore = "lore.cli:main"
 
