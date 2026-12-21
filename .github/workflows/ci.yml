@@ -99,7 +99,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb xdotool xprop feh gsettings-desktop-schemas dconf-cli weston
+          sudo apt-get install -y --no-install-recommends xvfb xdotool xprop feh gsettings-desktop-schemas weston
       - name: Smoke (Linux X11 under Xvfb)
         if: matrix.label == 'linux-x11'
         run: xvfb-run -a -s "-screen 0 1280x720x24" env XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=x11 python tools/platform_smoke.py --label linux-x11 --json smoke-linux-x11.json

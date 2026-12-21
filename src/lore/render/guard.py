@@ -87,7 +87,7 @@ def enforce(rgb: np.ndarray, budget: float, px: float = 1.0, iterations: int = 2
             break
         k_tiles = np.clip((stds - budget) / max(budget, 1e-6), 0.0, 1.0)
         k = np.repeat(np.repeat(k_tiles, tile, axis=0), tile, axis=1)
-        k_map = np.zeros((h, w), dtype=np.float32)
+        k_map: np.ndarray = np.zeros((h, w), dtype=np.float32)
         kh, kw = min(h, k.shape[0]), min(w, k.shape[1])
         k_map[:kh, :kw] = k[:kh, :kw]
         k_map = np.clip(gaussian_blur(k_map, max(FEATHER_SIGMA * px, 1.0)), 0.0, 1.0)

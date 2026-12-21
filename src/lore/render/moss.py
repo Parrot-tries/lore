@@ -80,7 +80,7 @@ def build_mask(
     xs = ((np.arange(ww, dtype=np.float32) + 0.5) / ww)[None, :]
     ys = ((np.arange(wh, dtype=np.float32) + 0.5) / wh)[:, None]
     aspect = np.float32(w / max(h, 1))
-    nearest = np.full((wh, ww), np.inf, dtype=np.float32)
+    nearest: np.ndarray = np.full((wh, ww), np.inf, dtype=np.float32)
     for sx, sy in seeds:
         di = np.sqrt(((xs - np.float32(sx)) * aspect) ** 2 + (ys - np.float32(sy)) ** 2)
         nearest = np.minimum(nearest, di.astype(np.float32))

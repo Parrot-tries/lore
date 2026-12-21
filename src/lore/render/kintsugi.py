@@ -221,7 +221,11 @@ def apply(
             offset = max(1.2 * px, 0.5) * ss * 0.7071
             for opart in open_parts:
                 pts = opart.points.astype(np.float32) * np.float32(ss)
-                jitter = jitter_rng.uniform(-0.4, 0.4, size=pts.shape).astype(np.float32) * px * ss
+                jitter = (
+                    np.asarray(jitter_rng.uniform(-0.4, 0.4, size=pts.shape), dtype=np.float32)
+                    * px
+                    * ss
+                )
                 jittered = pts + jitter
                 coords = [(float(x), float(y)) for x, y in jittered]
                 if len(coords) >= 2:
