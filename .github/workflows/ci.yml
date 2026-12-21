@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+    branches: [main, master]
 
 permissions:
   contents: read
@@ -80,11 +80,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-    matrix:
-      include:
-        - { os: ubuntu-latest, label: linux-x11 }
-        - { os: ubuntu-latest, label: linux-wayland }
-        - { os: macos-latest, label: macos }
+      matrix:
+        include:
+          - { os: ubuntu-latest, label: linux-x11 }
+          - { os: ubuntu-latest, label: linux-wayland }
+          - { os: macos-latest, label: macos }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

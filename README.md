@@ -21,7 +21,7 @@
 - **Deterministic rendering:** the same data, seed and date produce byte-identical PNG files. See [tests/test_render_determinism.py](tests/test_render_determinism.py).
 - **Clean architecture:** `model/` and `render/` are pure functions of their inputs, all SQL lives in [src/lore/store/repo.py](src/lore/store/repo.py), and OS calls live in `collect/` and `desktop/`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Real algorithms, no ML black boxes:** gradient noise and fBm, OKLab/OKLCH colour with WCAG contrast, Bresenham stamping on a 256x144 grid, exponential half-life decay, and a hysteresis state machine for cracks.
-- **Testing discipline:** 250 tests, 87% line coverage, and a 3-OS x 3-Python CI matrix. Measured locally: see [Measured numbers](#faq).
+- **Testing discipline:** 254 tests, 88% line coverage, and a 3-OS x 3-Python CI matrix. Measured locally: see [Measured numbers](#faq).
 - **Graceful degradation:** on Wayland or a headless machine, missing collectors report `missing` in `lore doctor` and the daemon keeps rendering. See [docs/PLATFORMS.md](docs/PLATFORMS.md).
 - **Product thinking:** a legibility guard keeps every effect inside a contrast budget, and safe zones fade effects behind desktop icons.
 - **Ships like a product:** an installable wheel, a release workflow, a changelog, issue forms and a security policy.
@@ -86,6 +86,7 @@ The first three commands were run on this build (Windows, Python 3.12). `lore in
 | `lore pause` / `lore resume` | Stop or restart collection and rendering. |
 | `lore privacy` / `lore purge [--yes]` | Show everything stored, or delete it. |
 | `lore doctor` | Report per-feature availability with one-line fixes. |
+| `lore autostart enable\|disable\|status` | Install, remove or inspect desktop autostart for the daemon. |
 
 Global flags: `--version`, `-v/--verbose`, `--home PATH`. Exit codes: `0` ok, `2` user error, `1` internal failure.
 
@@ -133,7 +134,7 @@ Built and tested on Windows (win32, CPython 3.12). Linux and macOS code paths ex
 
 **Why moss?** Neglect should be visible without being loud. Moss grows from the edges inward, never in the centre, and recedes over days after a tidy, like the real thing.
 
-**Measured numbers (this build):** 250 tests, 87% coverage, demo of 120 days in 4.6 s, hero GIF 90 frames / 1.6 MB, `docs/assets` 2.8 MB total, 1080p `render_wallpaper` 3.4-3.7 s, median 3.47 s over 5 runs (within the 4.0 s budget; method and limits in [docs/RENDERING.md](docs/RENDERING.md)).
+**Measured numbers (this build):** 254 tests, 88% coverage, demo of 120 days in 4.6 s, hero GIF 90 frames / 1.6 MB, `docs/assets` 2.8 MB total, 1080p `render_wallpaper` 3.4-3.7 s, median 3.47 s over 5 runs (within the 4.0 s budget; method and limits in [docs/RENDERING.md](docs/RENDERING.md)).
 
 ## Contributing
 

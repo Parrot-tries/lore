@@ -32,15 +32,16 @@ First release candidate.
 - **Daemon**: `lore run` with `tick()` and `run_forever()`, pause/resume, per-step error
   isolation, graceful flush on shutdown.
 - **Desktop**: wallpaper setters for Windows, macOS and Linux desktop environments, display
-  size detection, timestamped wallpaper files with pruning. Autostart module exists but has
-  no CLI command yet.
+  size detection, timestamped wallpaper files with pruning. Autostart module and the
+  `lore autostart enable|disable|status` CLI command.
 - **CLI**: `init`, `run`, `render`, `apply`, `status`, `export`, `timelapse`, `demo`, `wipe`,
   `tidy`, `pause`, `resume`, `privacy`, `purge`, `doctor`.
 - **Demo and timelapse**: `coder`, `designer` and `gamer` personas; 120-day demo in about
   4.6 s; looping GIF with day labels and size fallback.
 - **Docs and CI**: README with generated assets, architecture, privacy, rendering, themes,
   platforms, roadmap and decisions docs; GitHub Actions for lint, types, tests on a 3-OS x
-  3-Python matrix, a separate `privacy-gates` job, wheel build and a tag-triggered release.
+  3-Python matrix, a separate `privacy-gates` job, wheel build, a `platform-smoke` job and a
+  tag-triggered release.
 
 ### Changed
 

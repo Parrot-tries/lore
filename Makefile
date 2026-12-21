@@ -2,7 +2,7 @@
 # On Windows the virtualenv lives in .venv/Scripts (python.exe); POSIX uses .venv/bin/python.
 PY := $(firstword $(wildcard .venv/bin/python .venv/Scripts/python.exe) python)
 
-.PHONY: install lint types test check demo assets clean
+.PHONY: install lint types test check demo assets smoke clean
 
 install:
 	-$(PY) -m pip install -e ".[dev,collect]"
