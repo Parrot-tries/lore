@@ -7,7 +7,11 @@ import re
 from pathlib import Path
 
 import pytest
-import tomllib
+
+try:  # Python 3.11+
+    import tomllib
+except ImportError:  # pragma: no cover - Python 3.10
+    import tomli as tomllib
 
 from lore.export import EXPORTERS, export_all, resolve_targets
 from lore.export.base import NO_NETWORK_SENTENCE, atomic_write
