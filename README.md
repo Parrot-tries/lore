@@ -11,13 +11,18 @@
 [![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![no network](https://img.shields.io/badge/network-none-brightgreen.svg)](docs/PRIVACY.md)
 
-[**Website**](https://parrot-tries.github.io/lore/) · [**Portfolio**](https://parrot-tries.github.io/#project-lore) · [Try the demo](#try-it-in-30-seconds) · [How it works](#the-five-mechanics) · [Privacy](#privacy) · [**Star on GitHub ⭐**](https://github.com/Parrot-tries/lore)
+[**Website**](https://parrot-tries.github.io/lore/) · [**Portfolio**](https://parrot-tries.github.io/#project-lore) · [Try the demo](#try-it-in-30-seconds) · [How it works](#the-five-mechanics) · [Privacy](#privacy) · [Commands](#commands) · [Contents](#contents)
 
 </div>
 
 ![Lore timelapse: 120 days of use on a coder desktop](docs/assets/hero.gif)
 
 *`lore timelapse` from `lore demo --seed 7 --persona coder`: 120 simulated days, one frame per sampled day.*
+
+## Contents
+
+- [What is lore?](#what-is-lore) · [Why it is different](#why-it-is-different) · [Try it in 30 seconds](#try-it-in-30-seconds) · [The five mechanics](#the-five-mechanics) · [Privacy](#privacy) · [Commands](#commands)
+- [Config highlights](#config-highlights) · [Exports](#exports) · [Platform support](#platform-support) · [FAQ](#faq) · [For reviewers and hiring managers](#for-reviewers-and-hiring-managers) · [Contributing](#contributing)
 
 ## What is lore?
 
@@ -178,8 +183,6 @@ Built and tested on Windows (win32, CPython 3.12). Linux and macOS code paths ex
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the privacy contract, and recipes for adding a surface, an effect or an exporter. By participating you agree to [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Security notes: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md). Design notes and trade-offs: [docs/DECISIONS.md](docs/DECISIONS.md).
-
-If this project made you smile, **star it on GitHub** — it helps other people find it.
 
 MIT, copyright (c) 2026 Lore contributors.
 
