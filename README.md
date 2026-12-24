@@ -22,7 +22,7 @@
 ## Contents
 
 - [What is lore?](#what-is-lore) · [Why it is different](#why-it-is-different) · [Try it in 30 seconds](#try-it-in-30-seconds) · [The five mechanics](#the-five-mechanics) · [Privacy](#privacy) · [Commands](#commands)
-- [Config highlights](#config-highlights) · [Exports](#exports) · [Platform support](#platform-support) · [FAQ](#faq) · [For reviewers and hiring managers](#for-reviewers-and-hiring-managers) · [Contributing](#contributing)
+- [Config highlights](#config-highlights) · [Exports](#exports) · [Architecture](#architecture-summary) · [Platform support](#platform-support) · [FAQ](#faq) · [For reviewers and hiring managers](#for-reviewers-and-hiring-managers) · [Contributing](#contributing)
 
 ## What is lore?
 
@@ -147,6 +147,23 @@ Full template with all sections: [src/lore/config.py](src/lore/config.py) (`DEFA
 | `xresources` | `lore.Xresources` | `*.foreground`, `*.background`, `*.color0..15`. |
 
 All nine files parse in tests; none was tried inside the real application, except that JSON and TOML are parsed with standard libraries. How to include each one: [docs/THEMES.md](docs/THEMES.md).
+
+## Architecture summary
+
+Lore is a one-way pipeline: collectors write small batches to SQLite, pure models turn counts into state, a pure renderer turns state into pixels, and exporters write local files. No module in `model/`, `render/`, `color/` or `export/` imports SQLite, a clock or an OS API. Full detail and extension recipes: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+| Layer | Modules | Job |
+| --- | --- | --- |
+| Collect | `collect/` | Coarse pointer grids, app-category seconds, health and stress readings from the OS; process names are discarded in memory. |
+| Store | `store/schema.py`, `store/repo.py` | The only SQL in the project: schema, migrations via `PRAGMA user_version`, and repositories. |
+| Model | `model/` | Half-life wear decay, category mapping, neglect index and the stress hysteresis state machine. Pure functions of stored counts. |
+| Render | `render/`, `color/` | Surface, lighting, wear, rings, pits, dust, moss, kintsugi, safe-zone guard and dither; OKLab to OKLCH palette with WCAG contrast. Pure functions of a `RenderRequest`. |
+| Export | `export/`, `desktop/` | Nine theme exporters (JSON, CSS, VS Code, terminal formats), timelapse GIFs and per-platform wallpaper setters. |
+| Entry | `cli.py`, `collect/scheduler.py` | Argparse CLI and the daemon loop that drains collectors, runs stress checks, renders and applies. |
+
+Determinism contract: every random draw comes from `derive(seed, *labels)` (blake2b feeding PCG64); a render depends only on its `RenderRequest`, `WearState`, `Palette` and stress events; `FakeClock` and `LORE_HOME` make demos and tests reproducible; PNG metadata is limited to `lore:version`, `lore:seed`, `lore:as_of`. Tests assert byte-identical output, seed sensitivity, healing over time and metadata hygiene.
+
+Invariants enforced by the test suite: no networking imports or URL literals and no key-event references in `src/` (two separate privacy-gate tests), only allowed tables, categories and keys stored, tile luminance within the legibility budget, band luminance change between 1% and 8% with grain variance down at least 30%, and moss coverage within 3% of its target and zero below 0.08.
 
 ## Platform support
 
