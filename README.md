@@ -61,7 +61,10 @@ cd lore
 pip install -e .                        # add ".[collect]" for live mouse and app categories
 
 lore demo --days 120 --out ./demo-data  # fake 120-day history in an isolated folder
-LORE_HOME=./demo-data lore render --out aged.png
+LORE_HOME=./demo-data lore render --out aged.png   # macOS, Linux, Git Bash
+
+# PowerShell
+$env:LORE_HOME = "./demo-data"; lore render --out aged.png
 ```
 
 Then open `aged.png`. To age your real desktop (opt-in, after a privacy summary):
