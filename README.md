@@ -21,7 +21,7 @@
 
 ## Contents
 
-- [What is lore?](#what-is-lore) · [Why it is different](#why-it-is-different) · [Try it in 30 seconds](#try-it-in-30-seconds) · [The five mechanics](#the-five-mechanics) · [Privacy](#privacy) · [Commands](#commands)
+- [What is lore?](#what-is-lore) · [Why it is different](#why-it-is-different) · [Try it in 30 seconds](#try-it-in-30-seconds) · [The five mechanics](#the-five-mechanics) · [Privacy](#privacy) · [Commands](#commands) · [Clean up and uninstall](#clean-up-and-uninstall)
 - [Config highlights](#config-highlights) · [Exports](#exports) · [Architecture](#architecture-summary) · [Platform support](#platform-support) · [FAQ](#faq) · [For reviewers and hiring managers](#for-reviewers-and-hiring-managers) · [Contributing](#contributing)
 
 ## What is lore?
@@ -120,6 +120,14 @@ Privacy is the reason there is no account and no cloud sync. Your data exists in
 | `lore doctor` | Report per-feature availability with one-line fixes. |
 
 Global flags: `--version`, `-v/--verbose`, `--home PATH`. Exit codes: `0` ok, `2` user error, `1` internal failure.
+
+## Clean up and uninstall
+
+- `lore pause` stops collection and rendering; `lore resume` restarts both.
+- `lore autostart disable` removes the daemon entry from desktop autostart (`lore autostart status` confirms).
+- `lore wipe` records a cleaning ritual (dust resets, moss recedes over days); `lore purge --yes` deletes the database and the next render is pristine.
+- `pip uninstall lore-desktop` removes the package.
+- To remove everything, also delete the data directory; `lore privacy` prints its path and `--home PATH` or `LORE_HOME` selects a different one.
 
 ## Config highlights
 
